@@ -74,11 +74,11 @@ public class DevicesModel(HrDbContext db, IWebHostEnvironment env) : PageModel
         return RedirectToPage(null, null, $"device-{id}");
     }
 
-    public async Task<IActionResult> OnPostEmployeeAsync(int id, int employeeId, string operation, int fingerSlot, int faceType = 9, bool faceSupported = false)
+    public async Task<IActionResult> OnPostEmployeeAsync(int id, int employeeId, string operation, int fingerSlot, int faceType = 9, bool faceSupported = false, int palmType = 8, bool palmSupported = false)
     {
         var device = await db.ZkDevices.FindAsync(id);
         if (device?.PushSerial == null || device.PushAddress == null) return NotFound();
-        if (!ModelState.IsValid || operation is not ("sync" or "enroll" or "face") || fingerSlot is < 0 or > 9) return BadRequest();
+        if (!ModelState.IsValid || operation is not ("sync" or "enroll" or "face" or "palm") || fingerSlot is < 0 or > 9) return BadRequest();
 
         var employee = await db.Employees.FindAsync(employeeId);
         if (employee == null || !ZkEmployeeCommands.ValidPin(employee.ZkPin))
@@ -93,6 +93,12 @@ public class DevicesModel(HrDbContext db, IWebHostEnvironment env) : PageModel
             return RedirectToPage();
         }
 
+        if (operation == "palm" && (!palmSupported || palmType is not (6 or 8)))
+        {
+            TempData["DeviceNotice"] = "Confirm the selected terminal supports the chosen palm technology and remote enrollment. Software fields alone do not confirm hardware support.";
+            return RedirectToPage();
+        }
+
         var now = DateTime.UtcNow;
         if (await db.ZkDeviceCommands.AnyAsync(c => c.DeviceId == id && c.Serial == device.PushSerial &&
             c.Address == device.PushAddress && c.Result == null && c.ExpiresUtc > now))
@@ -101,7 +107,7 @@ public class DevicesModel(HrDbContext db, IWebHostEnvironment env) : PageModel
             return RedirectToPage();
         }
 
-        db.ZkDeviceCommands.Add(ZkEmployeeCommands.Create(device, employee, operation == "enroll" ? fingerSlot : null, operation == "face" ? faceType : null));
+        db.ZkDeviceCommands.Add(ZkEmployeeCommands.Create(device, employee, operation == "enroll" ? fingerSlot : null, operation == "face" ? faceType : operation == "palm" ? palmType : null));
         db.AuditLogs.Add(new() { Actor = User.Identity!.Name!, Action = $"Queued terminal {operation} for employee {employeeId} on device {id}" });
         await db.SaveChangesAsync();
         TempData["DeviceNotice"] = "Command queued. Refresh this page to check the terminal’s response.";

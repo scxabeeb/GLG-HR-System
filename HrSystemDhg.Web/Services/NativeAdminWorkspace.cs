@@ -207,7 +207,7 @@ public static class NativeAdminWorkspace
         return Fields(property?.GetValue(model)??(parameter.HasDefaultValue?parameter.DefaultValue:null),parameter.ParameterType,prefix,1);
     }
     static string[] NamedOptions(string name) => name.Split('.').Last().ToLowerInvariant() switch {
-        "operation" => ["sync","enroll","face"],
+        "operation" => ["sync","enroll","face","palm"],
         "decision" => ["Approved","Rejected"],
         "datescope" => ["all","selected"],
         "action" => ["Submit","Approve","Reject","Reopen","Paid"],
