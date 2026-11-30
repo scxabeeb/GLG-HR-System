@@ -8,6 +8,16 @@ public static class ZkEmployeeCommands
 {
     public static string Label(ZkDeviceCommand command) => command.BiometricType == 8 ? "Palm print enrollment" : command.BiometricType == 6 ? "Palm vein enrollment" : command.BiometricType == 9 ? "Visible-light face enrollment" : command.BiometricType == 2 ? "Face enrollment" : command.FingerSlot.HasValue ? "Fingerprint enrollment" : "Employee sync";
 
+    public static string Status(ZkDeviceCommand command) => command.Result switch
+    {
+        0 when command.FingerSlot.HasValue || command.BiometricType.HasValue =>
+            "Request acknowledged · biometric enrollment NOT verified. Complete capture at the terminal and test a verification scan.",
+        0 => "Employee profile command acknowledged · this does not enroll biometrics",
+        int code => $"Terminal returned {code} · enrollment not confirmed",
+        _ when command.ExpiresUtc <= DateTime.UtcNow => command.SentUtc == null ? "Expired before sending" : "No terminal acknowledgement · enrollment not confirmed",
+        _ => command.SentUtc == null ? "Queued · not enrolled" : "Sent · awaiting terminal response; not enrolled"
+    };
+
     public static string Payload(ZkDeviceCommand command) => command.BiometricType switch
     {
         2 or 6 or 8 or 9 => $"ENROLL_BIO TYPE={command.BiometricType}\tPIN={command.Pin}\tCardNo=\tRETRY=3\tOVERWRITE=0",

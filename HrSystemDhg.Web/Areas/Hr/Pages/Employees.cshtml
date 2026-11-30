@@ -108,7 +108,7 @@
                             </section>
                             <section>
                                 <h3>Attendance terminal</h3>
-                                <p>Terminal User ID @(employee.ZkPin ?? "Unassigned")</p>
+                                <p>Terminal User ID @(employee.ZkPin ?? "Unassigned")</p><p class="hint">Sending an employee or refreshing this page does not enroll a biometric. Complete capture on the reader and verify a real fingerprint/face scan. Command acknowledgement alone is not confirmation.</p>
                                 @if (Model.Terminals.Count > 0 && ZkEmployeeCommands.ValidPin(employee.ZkPin))
                                 {
                                     <form method="post" asp-page-handler="Terminal" asp-route-employeeId="@employee.Id">
@@ -126,7 +126,7 @@
                     <label>Face technology<select name="faceType"><option value="9">Visible-light face</option><option value="2">Infrared face</option></select></label>
                     <label><input type="checkbox" name="faceSupported" value="true" /> I confirm the selected terminal supports this face technology and remote enrollment.</label>
                     <button name="operation" value="face" class="secondary">Start face enrollment</button>
-                    <p>The terminal may reject unsupported commands. Check its response below. Existing face templates will not be overwritten.</p>
+                    <p>The terminal may reject unsupported commands. Acknowledgement does not confirm capture. Complete enrollment at the reader and test a biometric verification scan. Existing templates will not be overwritten.</p>
                 </details>
                                     </form>
                                     @foreach (var command in Model.Commands[employee.ZkPin!])

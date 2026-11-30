@@ -161,15 +161,10 @@
                 </details>
                 <p>Wait for the profile to be acknowledged before enrolling a new terminal user. Have the employee stand at the reader and follow its prompts.</p>
             </form>
-            <h3>Recent terminal commands</h3>
+            <h3>Recent terminal commands</h3><p class="hint">Command responses are not enrollment confirmations. Acknowledgement only means the reader accepted/replied to the request. Complete fingerprint, face or palm capture on the reader, then verify using that biometric. Refreshing this page does not enroll anyone.</p>
             @foreach (var command in Model.Commands.Where(c => c.DeviceId == device.Id))
             {
-                var status = command.Result switch {
-                    0 => "Terminal acknowledged success",
-                    int code => $"Terminal returned {code}",
-                    _ when command.ExpiresUtc <= DateTime.UtcNow => command.SentUtc == null ? "Expired before sending" : "No terminal acknowledgement",
-                    _ => command.SentUtc == null ? "Queued" : "Sent · awaiting terminal"
-                };
+                var status = ZkEmployeeCommands.Status(command);
                 <p>@ZkEmployeeCommands.Label(command) · PIN @command.Pin · @status</p>
             }
         }

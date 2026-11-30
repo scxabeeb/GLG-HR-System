@@ -79,13 +79,7 @@ public class EmployeesModel(HrDbContext db) : PageModel
         Commands = commands.DistinctBy(c => (c.Pin, c.DeviceId, c.FingerSlot, c.BiometricType)).ToLookup(c => c.Pin);
     }
 
-    public static string Status(ZkDeviceCommand command) => command.Result switch
-    {
-        0 => "Terminal acknowledged success",
-        int code => $"Terminal returned {code}",
-        _ when command.ExpiresUtc <= DateTime.UtcNow => command.SentUtc == null ? "Expired before sending" : "No terminal acknowledgement",
-        _ => command.SentUtc == null ? "Queued" : "Sent · awaiting terminal"
-    };
+    public static string Status(ZkDeviceCommand command) => ZkEmployeeCommands.Status(command);
 
     public async Task<IActionResult> OnPostTerminalAsync(int employeeId, int terminalId, string operation, int fingerSlot, int faceType = 9, bool faceSupported = false)
     {
