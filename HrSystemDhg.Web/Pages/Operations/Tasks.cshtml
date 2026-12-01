@@ -32,6 +32,11 @@ else
 <h1>@(Model.View == "created" ? "Manage tasks" : "Task manager")</h1>
 
 
+<div class="work-overview" aria-label="Assignments in this view">
+<a class="work-stat" asp-page="./Tasks" asp-route-view="@Model.View"><strong>@Model.Items.Count</strong><span>Assignments in this view</span><small>Individual &amp; team responsibilities</small></a>
+<a class="work-stat" asp-page="./Tasks" asp-route-view="@Model.View" asp-route-filter="InProgress"><strong>@Model.Items.Count(t => t.Status == TaskProgress.InProgress)</strong><span>In progress</span><small>Follow current activity</small></a>
+<a class="work-stat" asp-page="./Tasks" asp-route-view="@Model.View" asp-route-filter="Done"><strong>@Model.Items.Count(t => t.Status == TaskProgress.Done)</strong><span>Completed</span><small>Review finished assignments</small></a>
+</div>
 <p class="muted">Find assigned work, follow team progress, or create a task. Expand a subtask to see each employee’s responsibility.</p>
 <div class="actions">
     <a class="button" href="#tasks-create" menu-permission="tasks.manage">+ Create task</a>

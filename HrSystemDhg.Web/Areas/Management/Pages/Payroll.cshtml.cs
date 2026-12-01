@@ -8,7 +8,7 @@ using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.EntityFrameworkCore;
 
 namespace HrSystemDhg.Web.Pages.Management;
-[Authorize(Roles = "Management,Admin,HR,Finance,General Secretary")]
+[Authorize(Roles = "Management,Admin,HR,Finance,General Secretary,Mayor,Deputy Mayor")]
 public class PayrollModel(HrDbContext db, PayrollService payroll) : PageModel
 {
     public List<PayrollPeriod> Periods = [];
@@ -33,12 +33,22 @@ public class PayrollModel(HrDbContext db, PayrollService payroll) : PageModel
     public bool CanPublish => CanGenerate || CanReview;
     public bool CanViewPayslips => db.IsStaff;
     public bool CanReport => User.IsInRole("HR") || User.IsInRole("Admin") || User.IsInRole("Management");
-    public bool CanDecide(string status, string action) => PayrollWorkflow.CanDecide(User, status, action);
+    public bool DeputyApprovalGranted {get;private set;}
+    public List<DeputyApproval> Deputies {get;private set;}=[];
+    public record DeputyApproval(string Id,string Name,bool Active);
+    public bool CanDecide(string status, string action) => PayrollWorkflow.CanDecide(User, status, action, DeputyApprovalGranted);
+    public Task<IActionResult> OnPostDelegateAsync(string deputyId,bool active)=>Attempt(()=>PayrollDelegation.SetAsync(db,deputyId,active));
     public List<AuditLog> WorkflowHistory = [];
 
     public Dictionary<int, string> Names = [];
     public async Task OnGetAsync()
     {
+        DeputyApprovalGranted=await PayrollDelegation.CanApproveAsync(db);
+        if(User.IsInRole("Mayor")){
+            var accounts=await (from u in db.Users join m in db.UserRoles on u.Id equals m.UserId join r in db.Roles on m.RoleId equals r.Id where u.IsEnabled&&r.Name=="Deputy Mayor" select new{u.Id,Name=u.UserName??u.Email??u.Id}).ToListAsync();
+            var grants=await PayrollDelegation.EffectiveDeputies(db).ToListAsync();
+            Deputies=accounts.Select(u=>new DeputyApproval(u.Id,u.Name,grants.Contains(u.Id))).ToList();
+        }
         Periods = await db.PayrollPeriods.OrderByDescending(x => x.From).ToListAsync();
         Branches = await db.Branchs.ToListAsync();
         Names = await db.Employees.ToDictionaryAsync(x => x.Id, x => x.FullName);

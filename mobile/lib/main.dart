@@ -5,6 +5,8 @@ import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import 'api.dart';
+import 'work_widgets.dart';
+import 'workflow_tracking.dart';
 import 'meeting_room.dart';
 import 'management.dart';
 import 'admin_workspace.dart';
@@ -1577,91 +1579,121 @@ class _WorkListState extends State<WorkList> {
               .toLowerCase()
               .contains(search.toLowerCase());
     }).toList();
-    return contentList([
-      TextField(
-        decoration: localizeDecoration(
-          context,
-          const InputDecoration(
-            hintText: 'Search',
-            prefixIcon: Icon(Icons.search),
+    final complete = widget.items
+        .where(
+          (item) => widget.isMeeting
+              ? meetingStatus(item) == 'Ended'
+              : statusLabel(item['status']) == 'Done',
+        )
+        .length;
+    final active = widget.items
+        .where(
+          (item) => widget.isMeeting
+              ? ['Upcoming', 'In progress'].contains(meetingStatus(item))
+              : !['Done', 'Cancelled'].contains(statusLabel(item['status'])),
+        )
+        .length;
+    return Column(
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+          child: Column(
+            children: [
+              WorkOverview(
+                title: widget.isMeeting ? 'Meetings' : 'My work',
+                subtitle: widget.isMeeting
+                    ? 'Your schedule, people and decisions'
+                    : 'Assignments, responsibilities and progress',
+                stats: [
+                  ('Total', widget.items.length),
+                  (widget.isMeeting ? 'Upcoming / live' : 'Active', active),
+                  (widget.isMeeting ? 'Ended' : 'Completed', complete),
+                ],
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                decoration: localizeDecoration(
+                  context,
+                  InputDecoration(
+                    hintText: widget.isMeeting
+                        ? 'Search meetings or agenda'
+                        : 'Search tasks, people or description',
+                    prefixIcon: const Icon(Icons.search_rounded),
+                    isDense: true,
+                  ),
+                ),
+                onChanged: (value) => setState(() => search = value),
+              ),
+              const SizedBox(height: 8),
+              SizedBox(
+                height: 44,
+                child: ListView.separated(
+                  scrollDirection: Axis.horizontal,
+                  itemCount: options.length,
+                  separatorBuilder: (_, index) => const SizedBox(width: 6),
+                  itemBuilder: (_, index) => ChoiceChip(
+                    label: UiText(options[index]),
+                    selected: filter == options[index],
+                    onSelected: (_) => setState(() => filter = options[index]),
+                  ),
+                ),
+              ),
+            ],
           ),
         ),
-        onChanged: (value) => setState(() => search = value),
-      ),
-      Wrap(
-        spacing: 6,
-        children: [
-          for (final option in options)
-            ChoiceChip(
-              label: UiText(option),
-              selected: filter == option,
-              onSelected: (_) => setState(() => filter = option),
-            ),
-        ],
-      ),
-      if (rows.isEmpty)
-        const Padding(
-          padding: EdgeInsets.all(24),
-          child: UiText('No records match this selection.'),
-        ),
-      for (final item in rows)
-        Card(
-          child: ListTile(
-            contentPadding: const EdgeInsets.symmetric(
-              horizontal: 16,
-              vertical: 8,
-            ),
-            leading: Icon(
-              widget.isMeeting
-                  ? Icons.event_outlined
-                  : Icons.assignment_outlined,
-              color: blue,
-            ),
-            title: UiText.raw(
-              item['responsibility'] ?? item['title'],
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-              style: const TextStyle(
-                fontFamily: 'Roboto',
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-            subtitle: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                statusPill(
-                  widget.isMeeting
+        Expanded(
+          child: RefreshIndicator(
+            onRefresh: () async => widget.reload(),
+            child: ListView.separated(
+              physics: const AlwaysScrollableScrollPhysics(),
+              padding: const EdgeInsets.fromLTRB(16, 10, 16, 24),
+              itemCount: rows.isEmpty ? 1 : rows.length,
+              separatorBuilder: (_, index) => const SizedBox(height: 10),
+              itemBuilder: (context, index) {
+                if (rows.isEmpty) {
+                  return Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 48),
+                    child: Column(
+                      children: [
+                        Icon(
+                          widget.isMeeting
+                              ? Icons.event_available_outlined
+                              : Icons.checklist_rounded,
+                          size: 36,
+                          color: Theme.of(context).colorScheme.outline,
+                        ),
+                        const SizedBox(height: 12),
+                        const UiText('No records match this selection.'),
+                      ],
+                    ),
+                  );
+                }
+                final item = rows[index];
+                return WorkRecordTile(
+                  title: (item['responsibility'] ?? item['title']).toString(),
+                  status: widget.isMeeting
                       ? meetingStatus(item)
                       : statusLabel(item['status']),
-                ),
-                UiText.raw(
-                  widget.isMeeting
+                  when: widget.isMeeting
                       ? date(item['startsUtc'], time: true)
                       : item['dueDate'] == null
                       ? 'No due date'
                       : 'Due ${date(item['dueDate'])}',
-                ),
-                if (widget.isMeeting)
-                  UiText(
-                    '${item['attending']} / ${item['invited']} checked in',
-                  ),
-                if (!widget.isMeeting && item['assigneeName'] != null)
-                  UiText('Assigned to ${item['assigneeName']}'),
-                if ((item['description'] ?? item['agenda'] ?? '')
-                    .toString()
-                    .isNotEmpty)
-                  UiText.raw(
-                    item['description'] ?? item['agenda'],
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-              ],
+                  meta: widget.isMeeting
+                      ? '${item['attending']} / ${item['invited']} checked in'
+                      : item['assigneeName']?.toString() ?? '',
+                  description: (item['description'] ?? item['agenda'] ?? '')
+                      .toString(),
+                  isMeeting: widget.isMeeting,
+                  team: item['teamId'] != null,
+                  onTap: () => widget.onOpen(item),
+                );
+              },
             ),
-            trailing: const Icon(Icons.chevron_right),
-            onTap: () => widget.onOpen(item),
           ),
         ),
-    ], refresh: () async => widget.reload());
+      ],
+    );
   }
 }
 
@@ -1739,7 +1771,7 @@ class _TaskScreenState extends State<TaskScreen> {
         ),
       OutlinedButton.icon(
         icon: const Icon(Icons.history),
-        label: const UiText('Activity & progress'),
+        label: const UiText('Comments & activity'),
         onPressed: () => Navigator.push(
           context,
           MaterialPageRoute(
@@ -1747,8 +1779,17 @@ class _TaskScreenState extends State<TaskScreen> {
           ),
         ),
       ),
-      UiText.raw(widget.task['description'] ?? ''),
+      const WorkSectionHeading('Instructions', icon: Icons.subject_outlined),
+      UiText.raw(
+        (widget.task['description'] ?? '').toString().isEmpty
+            ? 'No additional instructions.'
+            : widget.task['description'],
+      ),
       if (status != 'Cancelled') ...[
+        const WorkSectionHeading(
+          'Update progress',
+          icon: Icons.track_changes_outlined,
+        ),
         DropdownButtonFormField<String>(
           initialValue: status,
           decoration: localizeDecoration(
@@ -1872,8 +1913,23 @@ class MeetingScreen extends StatelessWidget {
                   ),
               ],
             ),
-          UiText.raw(date(m['startsUtc'], time: true)),
-          UiText.raw(m['location'] ?? 'Online meeting'),
+          Card(
+            child: Padding(
+              padding: const EdgeInsets.all(14),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const WorkSectionHeading(
+                    'Schedule & venue',
+                    icon: Icons.event_outlined,
+                  ),
+                  UiText.raw(date(m['startsUtc'], time: true)),
+                  const SizedBox(height: 6),
+                  UiText.raw(m['location'] ?? 'Online meeting'),
+                ],
+              ),
+            ),
+          ),
           Card(
             child: ListTile(
               leading: const Icon(Icons.how_to_reg_outlined),
@@ -1936,9 +1992,9 @@ class MeetingScreen extends StatelessWidget {
                   ),
               ],
             ),
-          UiText(
+          const WorkSectionHeading(
             'Shared agenda',
-            style: Theme.of(context).textTheme.titleLarge,
+            icon: Icons.format_list_bulleted_rounded,
           ),
           UiText.raw(
             (m['agenda'] as String).isEmpty
@@ -1966,9 +2022,9 @@ class MeetingScreen extends StatelessWidget {
                 reload();
               },
             ),
-          UiText(
+          const WorkSectionHeading(
             'Published minutes',
-            style: Theme.of(context).textTheme.titleLarge,
+            icon: Icons.description_outlined,
           ),
           UiText.raw(
             m['publishedMinutes'] ?? 'Minutes have not been published.',
@@ -2101,6 +2157,23 @@ class PayrollScreen extends StatelessWidget {
   Widget build(BuildContext context) => DataView(
     load: () => api.get('/api/mobile/v2/payroll'),
     builder: (data, reload) => contentList([
+      OutlinedButton.icon(
+        icon: const Icon(Icons.route_outlined),
+        label: const UiText('My leave & payroll status'),
+        onPressed: () => Navigator.push(
+          context,
+          MaterialPageRoute(builder: (_) => WorkflowTrackingScreen(api: api)),
+        ),
+      ),
+      if (api.canReviewPayroll || api.isAdmin)
+        FilledButton.icon(
+          icon: const Icon(Icons.fact_check_outlined),
+          label: const UiText('Payroll approvals'),
+          onPressed: () => Navigator.push(
+            context,
+            MaterialPageRoute(builder: (_) => PayrollReviewScreen(api: api)),
+          ),
+        ),
       UiText(
         'My published payslips',
         style: Theme.of(context).textTheme.titleLarge,
@@ -2257,6 +2330,16 @@ class ProfileScreen extends StatelessWidget {
         final photo = data[1] as Uint8List?;
         return contentList([
           const UiDisplayPreferences(),
+          OutlinedButton.icon(
+            icon: const Icon(Icons.route_outlined),
+            label: const UiText("My requests & approvals"),
+            onPressed: () => Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder: (_) => WorkflowTrackingScreen(api: api),
+              ),
+            ),
+          ),
           Center(
             child: CircleAvatar(
               radius: 48,

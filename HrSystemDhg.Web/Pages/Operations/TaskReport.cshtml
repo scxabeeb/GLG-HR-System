@@ -96,7 +96,9 @@
     }
 </div>
 <div class="card table-scroll">
-    <h2>Recent changes</h2>
+    <h2>Comments &amp; activity</h2>
+    <div asp-validation-summary="All"></div>
+    @if(Model.TaskId is int selectedTask){<form method="post" asp-page-handler="Comment" asp-route-id="@selectedTask"><label>Add an update or comment<textarea name="comment" maxlength="2000" rows="3" required placeholder="Share progress, a question or useful information"></textarea></label><button>Post comment</button></form>}
     <p>History records changes made after this feature was enabled.</p>
     @if (Model.Activity.Count == 0) { <p>No recorded changes for this selection.</p> }
     else {
@@ -106,6 +108,7 @@
             <td><a asp-page="./TaskReport" asp-route-taskId="@entry.TaskId">@(Model.TeamId.HasValue ? entry.Task.Responsibility ?? entry.Task.Title : entry.Task.Title)</a></td>
             <td>@Model.People.GetValueOrDefault(entry.ActorId, "Account unavailable")</td>
             <td>@entry.Action
+            @if(entry.Note!=null){<p class="ops-description">@entry.Note</p>}
             @if (entry.PreviousStatus is { } from && entry.NewStatus is { } to) { <span> · @TaskReportModel.Label(from) → @TaskReportModel.Label(to)</span> }
             @if (entry.ChangedFields != null) { <span> · @entry.ChangedFields</span> }
             </td></tr>

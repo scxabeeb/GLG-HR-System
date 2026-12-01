@@ -795,7 +795,6 @@ namespace HrSystemDhg.Web.Migrations
                         .HasColumnType("datetime(6)");
 
                     b.Property<string>("WorkEmail")
-                        .IsRequired()
                         .HasColumnType("varchar(255)");
 
                     b.Property<string>("ZkPin")
@@ -1459,6 +1458,28 @@ namespace HrSystemDhg.Web.Migrations
                     b.ToTable("OvertimeApprovals");
                 });
 
+            modelBuilder.Entity("HrSystemDhg.Web.Models.PayrollApprovalDelegation", b =>
+                {
+                    b.Property<string>("DeputyId")
+                        .HasMaxLength(255)
+                        .HasColumnType("varchar(255)");
+
+                    b.Property<bool>("Active")
+                        .HasColumnType("tinyint(1)");
+
+                    b.Property<DateTime>("ChangedUtc")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<string>("MayorId")
+                        .IsRequired()
+                        .HasMaxLength(255)
+                        .HasColumnType("varchar(255)");
+
+                    b.HasKey("DeputyId");
+
+                    b.ToTable("PayrollApprovalDelegations");
+                });
+
             modelBuilder.Entity("HrSystemDhg.Web.Models.PayrollDeduction", b =>
                 {
                     b.Property<int>("Id")
@@ -1905,6 +1926,10 @@ namespace HrSystemDhg.Web.Migrations
 
                     b.Property<int?>("NewStatus")
                         .HasColumnType("int");
+
+                    b.Property<string>("Note")
+                        .HasMaxLength(2000)
+                        .HasColumnType("varchar(2000)");
 
                     b.Property<int?>("PreviousStatus")
                         .HasColumnType("int");

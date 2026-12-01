@@ -8,6 +8,12 @@
 
 <p>@(Model.Managing ? "Schedule, reschedule, and cancel meetings you organize." : "Open meetings you organized or were invited to join.") Times are in Mogadishu time.</p>
 
+@{ var overviewNow = DateTime.UtcNow; }
+<div class="work-overview" aria-label="Meetings in this view">
+<a class="work-stat" asp-page="./Meetings" asp-route-mode="@Model.Mode"><strong>@Model.Items.Count</strong><span>Meetings in this view</span><small>Your current selection</small></a>
+<a class="work-stat" asp-page="./Meetings" asp-route-mode="@Model.Mode" asp-route-period="upcoming"><strong>@Model.Items.Count(m => !m.Cancelled && m.EndedUtc == null && m.EndsUtc > overviewNow)</strong><span>Upcoming &amp; live</span><small>Join or prepare the agenda</small></a>
+<a class="work-stat" asp-page="./Meetings" asp-route-mode="@Model.Mode" asp-route-period="past"><strong>@Model.Items.Count(m => m.Cancelled || m.EndedUtc != null || m.EndsUtc <= overviewNow)</strong><span>Past &amp; cancelled</span><small>Minutes, documents &amp; recordings</small></a>
+</div>
 @if (TempData["OperationsNotice"] is string notice) { <p class="notice" role="status">@notice</p> }
 <div class="page-workspace" data-page-workspace><nav class="workspace-tabs" aria-label="Meeting views"><a href="#meetings-list" data-workspace-link>Meeting list</a>@if (Model.Managing) { <a asp-page="./Meetings">My invitations</a><a href="#meetings-create" data-workspace-link>Schedule / edit</a> } else if ((Model.CanOrganize && HrSystemDhg.Web.Services.MenuPermissions.Allows(await MenuAccess.BlockedAsync(), "meetings.manage"))) { <a asp-page="./Meetings" asp-route-mode="manage" asp-fragment="meetings-create">Schedule meeting</a> }
 @if ((Model.CanOrganize && HrSystemDhg.Web.Services.MenuPermissions.Allows(await MenuAccess.BlockedAsync(), "meetings.manage"))) { <a href="#meetings-import" data-workspace-link>Import &amp; export</a> }
@@ -31,6 +37,7 @@
         var end = OperationsPolicy.Local(meeting.EndsUtc);
         <article class="meeting-entry workspace-list-item" id="meeting-@meeting.Id">
             <div class="meeting-list-row">
+                <div class="meeting-date-tile" aria-hidden="true"><strong>@start.ToString("dd")</strong><small>@start.ToString("MMM")</small></div>
                 <div class="meeting-list-identity">
                     <h3><a asp-page="./MeetingDetails" asp-route-id="@meeting.Id">@meeting.Title</a></h3>
                     <small>@(meeting.Location ?? (builtIn ? "Garowe video room" : "External video meeting"))</small>

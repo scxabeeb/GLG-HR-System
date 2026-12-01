@@ -53,7 +53,7 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
      }
      const csrf=await registrationPage.locator('form.employee-sheet [name="__RequestVerificationToken"]').inputValue();
      if(await registrationPage.locator('#employee-login,input[name="Pin"],input[name="InitialPassword"]').count())throw Error('Registration still exposes manual credentials or terminal PIN');
-     const response=await registrationContext.request.post(base+'/Hr/Register',{form:{__RequestVerificationToken:csrf,Name:'Automatic employee '+n,Email:'auto'+n+'@example.test',Hire:new Date(Date.now()+3*3600000-86400000).toISOString().slice(0,10),BranchId:branchId,DepartmentId:departmentId,Title:'Officer',Number:'FORGED',InitialPassword:'FORGED',Pin:'FORGED'}});
+     const response=await registrationContext.request.post(base+'/Hr/Register',{form:{__RequestVerificationToken:csrf,Name:'Automatic employee '+n,Phone:'+25261500000'+n,Email:'auto'+n+'@example.test',Hire:new Date(Date.now()+3*3600000-86400000).toISOString().slice(0,10),BranchId:branchId,DepartmentId:departmentId,Title:'Officer',Number:'FORGED',InitialPassword:'FORGED',Pin:'FORGED'}});
      const html=await response.text();const match=html.match(/Employee saved: <strong>(EMP\d+)<\/strong>/);
      if(!match)throw Error('Automatic employee registration failed: '+response.status());
      if(html.includes('<dt>Initial password</dt>'))throw Error('Onboarding still displays login credentials');
@@ -75,7 +75,7 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
  await employeeContext.close();
  await page.goto(base+'/Hr/Register');
  const employeeImportToken=await page.locator('#employee-import input[name="__RequestVerificationToken"]').inputValue();
- const employeeCsv='Number,Name,Email,Hire,BranchId,DepartmentId,SubDepartmentId,Title,Pin,TerminalId,InitialPassword\n'+[2,3].map(n=>',Imported '+n+',auto'+n+'@example.test,'+new Date(Date.now()+3*3600000-86400000).toISOString().slice(0,10)+','+branchId+','+departmentId+',,Officer,,,').join('\n');
+ const employeeCsv='Number,Name,Email,Phone,Hire,BranchId,DepartmentId,SubDepartmentId,Title,Pin,TerminalId,InitialPassword\n'+[2,3].map(n=>',Imported '+n+',auto'+n+'@example.test,+25261500000'+n+','+new Date(Date.now()+3*3600000-86400000).toISOString().slice(0,10)+','+branchId+','+departmentId+',,Officer,,,').join('\n');
  const employeeImport=await page.request.post(base+'/Hr/Register?handler=Import',{multipart:{__RequestVerificationToken:employeeImportToken,upload:{name:'employees.csv',mimeType:'text/csv',buffer:Buffer.from(employeeCsv)}}});
  if(!(await employeeImport.text()).includes('Imported 2 record(s).'))throw Error('Employee CSV import failed with automatic credentials');
  const employeeExport=await page.request.get(base+'/Hr/Register?handler=Export');

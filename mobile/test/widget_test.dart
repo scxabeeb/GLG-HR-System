@@ -88,9 +88,10 @@ void main() {
         CheckboxListTile,
         'Employee One',
       );
-      await Scrollable.ensureVisible(
-        tester.element(meetingChoice),
-        alignment: .5,
+      await tester.scrollUntilVisible(
+        meetingChoice,
+        200,
+        scrollable: find.byType(Scrollable).first,
       );
       await tester.pumpAndSettle();
       await tester.tap(meetingChoice);

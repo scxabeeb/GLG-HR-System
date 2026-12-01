@@ -14,7 +14,8 @@
                 <div class="registration-section-heading"><span class="registration-number" aria-hidden="true">01</span><div><h2>Employee information</h2><p>Start with the employee’s name and work contact.</p></div><span class="registration-required">* Required</span></div>
                 <div class="registration-fields">
                     <label>Full name <span class="required-mark">*</span><input asp-for="Name" placeholder="Enter full name" autocomplete="name" required /><span asp-validation-for="Name"></span></label>
-                    <label>Work email <span class="required-mark">*</span><input asp-for="Email" type="email" placeholder="name@example.com" autocomplete="off" required /><small>Used for contact and account recovery.</small><span asp-validation-for="Email"></span></label>
+                    <label>Work email (optional)<input asp-for="Email" type="email" placeholder="name@example.com" autocomplete="off" /><small>Optional contact and password recovery email. Login uses the employee ID.</small><span asp-validation-for="Email"></span></label>
+                    <label>Mobile number <span class="required-mark">*</span><input asp-for="Phone" type="tel" inputmode="tel" placeholder="+252615000001" pattern="(\+252)?[0-9]{9}" required /><small>+252 followed by the 9-digit mobile number.</small><span asp-validation-for="Phone"></span></label>
                 </div>
             </section>
             <section class="card registration-section" id="employee-work">

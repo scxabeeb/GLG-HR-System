@@ -52,7 +52,7 @@
 @if(noticeMessage!=null && noticePanel!="payroll-manage"){<p class="notice payroll-success" role="status">@noticeMessage</p>}
 <section class="card">
     <h2>Select payroll</h2>
-    <p><strong>Approval workflow:</strong> HR generates → Admin / Finance reviews and submits → General Secretary approves → Admin / Finance records payment. Rejections return to the previous stage with a reason.</p>
+    <p><strong>Approval workflow:</strong> HR generates → Admin / Finance reviews and submits → General Secretary reviews → Mayor approves (or an authorized Deputy Mayor) → Admin / Finance records payment. Rejections return to the previous stage with a reason.</p>
     <form method="get" class="actions">
         <label>Payroll month<input asp-for="Month" type="month" required /></label>
         <label>Branch
@@ -156,11 +156,11 @@
 
     <div class="payroll-manage-heading"><div><div class="eyebrow">MONTHLY PAYROLL</div><h2>Payroll approval workflow</h2><p>Prepare the month, review employee amounts, then follow the approval steps.</p></div><a class="button secondary" href="#payroll-runs">Browse payroll periods</a></div>
     @{
-        var stage = p?.Status switch { "Calculated" or "Reviewed" => 1, "Submitted" => 2, "Locked" or "Paid" => 3, _ => 0 };
-        var stages = new[] { "HR preparation", "Admin / Finance review", "General Secretary approval", "Payment" };
+        var stage = PayrollWorkflow.Stage(p?.Status ?? "Draft");
+        var stages = new[] { "HR preparation", "Admin / Finance review", "General Secretary approval", "Mayor approval", "Approved", "Payment" };
     }
     <ol class="payroll-stage-list" aria-label="Payroll approval stages">
-        @for(var i=0;i<stages.Length;i++){<li class="@(p?.Status=="Paid" || i<stage ? "is-complete" : i==stage ? "is-current" : "")" aria-current="@(p!=null && i==stage && p.Status!="Paid" ? "step" : null)"><span>@(i+1)</span><div><strong>@stages[i]</strong><small>@(i==0?"Generate & check":i==1?"Review & submit":i==2?"Approve or return":"Confirm payment")</small></div></li>}
+        @for(var i=0;i<stages.Length;i++){<li class="@(p?.Status=="Paid" || i<stage ? "is-complete" : i==stage ? "is-current" : "")" aria-current="@(p!=null && i==stage && p.Status!="Paid" ? "step" : null)"><span>@(i+1)</span><div><strong>@stages[i]</strong><small>@(i==0?"Generate & check":i==1?"Review & submit":i==2?"Review & forward":i==3?"Final approval":i==4?"Ready for payment":"Confirm payment")</small></div></li>}
     </ol>
     <div class="payroll-manage-grid @(!Model.CanGenerate?"payroll-manage-single":"")">
         @if(Model.CanGenerate){
@@ -193,14 +193,14 @@
                 </form>}
                 <div class="payroll-decision-actions">
                     @if(Model.CanDecide(p.Status,"Submit")){<form method="post" asp-page-handler="Transition" asp-all-route-data="selection" asp-route-id="@p.Id"><button name="action" value="Submit">Review &amp; submit to General Secretary</button></form>}
-                    @if(Model.CanDecide(p.Status,"Approve")){<form method="post" asp-page-handler="Transition" asp-all-route-data="selection" asp-route-id="@p.Id"><button name="action" value="Approve">Approve payroll</button></form>}
+                    @if(Model.CanDecide(p.Status,"Approve")){<form method="post" asp-page-handler="Transition" asp-all-route-data="selection" asp-route-id="@p.Id"><button name="action" value="Approve">@(p.Status=="Submitted"?"Approve & forward to Mayor":"Give final payroll approval")</button></form>}
                     @if(p.Status=="Locked" && Model.CanReview){<form method="post" asp-page-handler="MarkPaid" asp-all-route-data="selection" asp-route-id="@p.Id"><label class="inline"><input type="checkbox" name="confirmed" value="true" required/> Payment has been made</label><button>Mark as paid</button></form>}
                     @if(p.Status is "Locked" or "Paid"){
                         @if(Model.CanPublish){<form method="post" asp-page-handler="Publish" asp-all-route-data="selection" asp-route-id="@p.Id"><button>Publish payslips</button></form>}
                         @if(Model.CanReport){<a class="button secondary" asp-area="" asp-page="/Reports/Index" asp-route-report="Payroll" asp-route-periodId="@p.Id">Payroll report</a>}
                     }
                 </div>
-                @if(Model.CanDecide(p.Status,"Reject")){<details class="payroll-secondary-action" open="@(!ViewData.ModelState.IsValid)"><summary>Return payroll for correction</summary><form method="post" asp-page-handler="Transition" asp-all-route-data="selection" asp-route-id="@p.Id"><label>Rejection reason<input name="reason" required maxlength="500"/></label><button class="secondary" name="action" value="Reject">@(p.Status=="Submitted"?"Return to Admin / Finance":"Return to HR")</button></form></details>}
+                @if(Model.CanDecide(p.Status,"Reject")){<details class="payroll-secondary-action" open="@(!ViewData.ModelState.IsValid)"><summary>Return payroll for correction</summary><form method="post" asp-page-handler="Transition" asp-all-route-data="selection" asp-route-id="@p.Id"><label>Rejection reason<input name="reason" required maxlength="500"/></label><button class="secondary" name="action" value="Reject">@(p.Status=="SecretaryApproved"?"Return to General Secretary":p.Status=="Submitted"?"Return to Admin / Finance":"Return to HR")</button></form></details>}
                 @if(Model.CanDecide(p.Status,"Reopen")){<details class="payroll-secondary-action" open="@(!ViewData.ModelState.IsValid)"><summary>Reopen payroll for correction</summary><form method="post" asp-page-handler="Transition" asp-all-route-data="selection" asp-route-id="@p.Id"><label>Reason to reopen<input name="reason" required/></label><button class="secondary" name="action" value="Reopen">Reopen</button></form></details>}
             }else{<div class="payroll-empty-selection"><strong>No payroll selected</strong><p>Generate a monthly payroll or open a saved period to review amounts and approvals.</p><a href="#payroll-runs">View payroll periods →</a></div>}
         </section>
@@ -259,3 +259,5 @@
 @section Scripts {
     <script src="~/js/payroll-details.js" asp-append-version="true" defer></script>
 }
+
+@if(User.IsInRole("Mayor")){<section class="card"><h2>Deputy Mayor approval access</h2><p>Grant or revoke final payroll approval. Deputies can approve only after the General Secretary has approved, while the granting Mayor account and role remain active.</p>@foreach(var deputy in Model.Deputies){<form method="post" asp-page-handler="Delegate"><input type="hidden" name="deputyId" value="@deputy.Id"/><p>@deputy.Name · @(deputy.Active?"Access granted":"View only")</p><button name="active" value="@(!deputy.Active)">@(deputy.Active?"Revoke approval access":"Grant approval access")</button></form>}</section>}

@@ -111,7 +111,7 @@ public class IndexModel(HrDbContext db,LeaveService leaves,PortalBranding brandi
                 && (Report != "Hires" || x.HireDate >= From && x.HireDate <= To || x.TerminationDate >= From && x.TerminationDate <= To)))
             {
                 var assignment = assignments.GetValueOrDefault(e.Id);
-                Rows.Add([e.EmployeeNumber, e.FullName, e.WorkEmail, assignment?.JobTitle ?? "",
+                Rows.Add([e.EmployeeNumber, e.FullName, e.WorkEmail ?? "", assignment?.JobTitle ?? "",
                     branches.GetValueOrDefault(assignment?.BranchId ?? 0) ?? "",
                     departments.GetValueOrDefault(assignment?.DepartmentId ?? 0) ?? "",
                     subDepartments.GetValueOrDefault(assignment?.SubDepartmentId ?? 0) ?? "",

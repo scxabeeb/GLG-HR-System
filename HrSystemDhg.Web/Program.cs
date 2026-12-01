@@ -240,6 +240,7 @@ app.MapRazorPages();
 app.MapGet("/api/mobile/v1/{section}", MobileEmployeeApi.Read).RequireAuthorization(NativeMobileApi.LegacyPolicy);
 NativeMobileApi.Map(app);
 NativeOperationsManagement.Map(app);
+NativePayrollTracking.Map(app);
 NativeAdminWorkspace.Map(app);
 AutomationApi.Map(app);
 foreach (var path in new[] { "/iclock/cdata", "/iclock/cdata.aspx" })

@@ -1,5 +1,30 @@
 // Shared interface vocabulary. Business records and entered values are not translated.
 const somaliStrings = <String, String>{
+  "Comments & activity": "Faallooyinka iyo dhaqdhaqaaqa",
+  "Comments & updates": "Faallooyinka iyo warbixinnada",
+  "Post comment": "Dir faallo",
+  "My work": "Shaqadayda",
+  "Your schedule, people and decisions": "Jadwalkaaga, dadka iyo go'aannada",
+  "Assignments, responsibilities and progress":
+      "Hawlaha, masuuliyadaha iyo horumarka",
+  "Upcoming / live": "Soo socda / socda",
+  "Task brief": "Faahfaahinta hawsha",
+  "Schedule & priority": "Jadwalka iyo mudnaanta",
+  "People & responsibilities": "Dadka iyo masuuliyadaha",
+  "Meeting essentials": "Xogta muhiimka ah ee kulanka",
+  "Invite participants": "Ku martiqaad ka qaybgalayaasha",
+  "Schedule & venue": "Jadwalka iyo goobta",
+  "Instructions": "Tilmaamaha",
+  "My requests & approvals": "Codsiyadayda iyo oggolaanshaha",
+  "My leave & payroll status": "Xaaladda fasaxayga iyo mushaharka",
+  "Payroll approvals": "Oggolaanshaha mushaharka",
+  "Leave requests": "Codsiyada fasaxa",
+  "Payroll progress": "Halka mushaharku marayo",
+  "Forward to Mayor": "U gudbi Duqa",
+  "Final approval": "Oggolaanshaha kama dambaysta ah",
+  "Return for correction": "Ku celi sixid",
+  "Submit to General Secretary": "U gudbi Xoghayaha Guud",
+
   "Add branch": "Ku dar laan",
   "Add department": "Ku dar waax",
   "Add sub-department": "Ku dar qayb hoose",
@@ -175,7 +200,6 @@ const somaliStrings = <String, String>{
   "Corrections": "Sixitaannada",
   "Attendance devices": "Qalabka xaadirinta",
   "Leave": "Fasax",
-  "Leave requests": "Codsiyada fasaxa",
   "Leave requests & approvals": "Codsiyada iyo ansixinta fasaxa",
   "Leave reports": "Warbixinnada fasaxa",
   "Salary": "Mushahar",
@@ -257,8 +281,6 @@ const somaliStrings = <String, String>{
   "Profiles, employment and documents":
       "Xogta shaqaalaha, shaqaalaysiinta iyo dukumentiyada",
   "Tasks & teams": "Hawlaha iyo kooxaha",
-  "Assignments, responsibilities and progress":
-      "Qoondaynta, masuuliyadaha iyo horumarka",
   "Schedules, agendas and decisions": "Jadwallada, ajandayaasha iyo go’aannada",
   "Inventory, custody and condition": "Diiwaanka, haynta iyo xaaladda hantida",
   "Vehicles, trips and maintenance": "Gaadiidka, safarrada iyo dayactirka",

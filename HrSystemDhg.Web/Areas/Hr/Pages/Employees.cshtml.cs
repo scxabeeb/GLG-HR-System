@@ -54,7 +54,7 @@ public class EmployeesModel(HrDbContext db) : PageModel
             var term=Search.Trim().ToLowerInvariant();
             var jobMatches=Assignments.Values.Where(a=>a.JobTitle.Contains(Search.Trim(),StringComparison.OrdinalIgnoreCase)).Select(a=>a.EmployeeId).ToArray();
             filtered=filtered.Where(e=>e.FullName.ToLower().Contains(term) || e.EmployeeNumber.ToLower().Contains(term) ||
-                e.WorkEmail.ToLower().Contains(term) || e.Phone.ToLower().Contains(term) || jobMatches.Contains(e.Id));
+                (e.WorkEmail != null && e.WorkEmail.ToLower().Contains(term)) || e.Phone.ToLower().Contains(term) || jobMatches.Contains(e.Id));
         }
         if (!string.IsNullOrWhiteSpace(Department))
         {

@@ -9,6 +9,7 @@ public static class NativeOperationsManagement
     public sealed record TaskInput(int Id, string Title, string? Description, string[] AssigneeIds, DateTime? DueDate, int Priority, string? Responsibility);
     public sealed record MeetingInput(int Id, string Title, string? Agenda, DateTimeOffset Starts, DateTimeOffset Ends, string Mode, string? Location, string? JoinUrl, string[] Guests);
     public sealed record MinutesInput(string? Minutes);
+    public sealed record TaskCommentInput(string? Text);
     public sealed record TeamInput(string Title, string? Description, string[] Members);
     public sealed record SubtaskInput(string Title, string? Description, string[] AssigneeIds, DateTime? DueDate, int Priority);
     static IResult Error(string message) => Results.BadRequest(new { message });
@@ -21,6 +22,9 @@ public static class NativeOperationsManagement
         var api = app.MapGroup("/api/mobile/v2/manage").RequireAuthorization(NativeMobileApi.Policy);
         api.MapGet("/options", Options);
         api.MapPost("/tasks", SaveTask);
+        api.MapPost("/tasks/{id:int}/comments",async(int id,TaskCommentInput input,HrDbContext db,ModuleAccess access)=>{
+            try{await TaskComments.AddAsync(db,access,id,input.Text);return Results.Ok(new{message="Comment added."});}catch(UnauthorizedAccessException){return Results.StatusCode(403);}catch(ArgumentException error){return Results.BadRequest(new{message=error.Message});}
+        });
         api.MapGet("/tasks/{id:int}", TaskDetail);
         api.MapPost("/tasks/{id:int}/cancel", CancelTask);
         api.MapPost("/meetings", SaveMeeting);
@@ -50,7 +54,7 @@ public static class NativeOperationsManagement
         var task = await Tasks(db).AsNoTracking().SingleOrDefaultAsync(t => t.Id == id);
         if (task == null) return Results.NotFound();
         var activity = await db.TaskActivities.AsNoTracking().Where(a => a.TaskId == id).OrderByDescending(a => a.Id).Take(100)
-            .Select(a => new { a.Action, a.ChangedFields, RecordedUtc = DateTime.SpecifyKind(a.RecordedUtc, DateTimeKind.Utc), PreviousStatus = a.PreviousStatus.ToString(), NewStatus = a.NewStatus.ToString(), Actor = db.Users.Where(u => u.Id == a.ActorId).Select(u => u.Email).FirstOrDefault() }).ToListAsync();
+            .Select(a => new { a.Action, a.Note, a.ChangedFields, RecordedUtc = DateTime.SpecifyKind(a.RecordedUtc, DateTimeKind.Utc), PreviousStatus = a.PreviousStatus.ToString(), NewStatus = a.NewStatus.ToString(), Actor = db.Users.Where(u => u.Id == a.ActorId).Select(u => db.Employees.Where(e=>e.Id==u.EmployeeId).Select(e=>e.FullName).FirstOrDefault() ?? u.Email ?? u.UserName ?? "Employee").FirstOrDefault() }).ToListAsync();
         var name = await db.Users.Where(u => u.Id == task.AssigneeId).Select(u => db.Employees.Where(e => e.Id == u.EmployeeId).Select(e => e.FullName).FirstOrDefault() ?? u.Email).SingleOrDefaultAsync();
         return Results.Ok(new { task.Id, task.Title, task.Description, task.Responsibility, task.DueDate, Priority = (int)task.Priority, Status = task.Status.ToString(), task.AssigneeId, AssigneeName = name, task.TeamId, task.SubtaskId, CanManage = db.IsAdmin || task.OwnerId == db.ActorId, Activity = activity });
     }

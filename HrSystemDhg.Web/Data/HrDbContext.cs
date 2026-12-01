@@ -37,6 +37,7 @@ public partial class HrDbContext(DbContextOptions<HrDbContext> options, IHttpCon
     public DbSet<SalaryVersion> SalaryVersions => Set<SalaryVersion>();
     public DbSet<WorkRule> WorkRules => Set<WorkRule>();
     public DbSet<DeductionRule> DeductionRules => Set<DeductionRule>();
+    public DbSet<PayrollApprovalDelegation> PayrollApprovalDelegations => Set<PayrollApprovalDelegation>();
     public DbSet<StaffMessageBatch> StaffMessageBatches => Set<StaffMessageBatch>();
     public DbSet<ZkDeviceCommand> ZkDeviceCommands => Set<ZkDeviceCommand>();
     public DbSet<ZkDevice> ZkDevices => Set<ZkDevice>();
@@ -81,6 +82,7 @@ public partial class HrDbContext(DbContextOptions<HrDbContext> options, IHttpCon
 
     protected override void OnModelCreating(ModelBuilder b)
     {
+        b.Entity<PayrollApprovalDelegation>().HasKey(d=>d.DeputyId);
         base.OnModelCreating(b);
         b.Entity<AutomationEvent>().HasIndex(e=>new{e.Status,e.NextAttemptUtc});
         b.Entity<AutomationEvent>().Property(e=>e.Payload).HasColumnType("longtext");

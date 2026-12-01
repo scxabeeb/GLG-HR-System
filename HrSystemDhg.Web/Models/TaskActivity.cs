@@ -8,6 +8,7 @@ public class TaskActivity
     public WorkTask Task { get; set; } = null!;
     [MaxLength(255)] public string ActorId { get; set; } = "";
     [MaxLength(32)] public string Action { get; set; } = "";
+    [MaxLength(2000)] public string? Note {get;set;}
     [MaxLength(255)] public string? ChangedFields { get; set; }
     public TaskProgress? PreviousStatus { get; set; }
     public TaskProgress? NewStatus { get; set; }

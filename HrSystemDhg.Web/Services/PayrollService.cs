@@ -236,14 +236,14 @@ public class PayrollService(HrDbContext db, CalendarService calendar, Attendance
     {
         await using var tx = await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable);
         var p = await db.PayrollPeriods.SingleAsync(x => x.Id == id);
-        if (!PayrollWorkflow.CanDecide(principal, p.Status, action))
+        if (!PayrollWorkflow.CanDecide(principal, p.Status, action, await PayrollDelegation.CanApproveAsync(db)))
             throw new InvalidOperationException("Your role cannot perform this action at the current payroll stage.");
         var previous = p.Status;
         if (action == "Reject")
         {
             if (string.IsNullOrWhiteSpace(reason) || reason.Length > 500)
                 throw new InvalidOperationException("Provide a rejection reason up to 500 characters.");
-            p.Status = p.Status == "Submitted" ? "Calculated" : "Draft";
+            p.Status = p.Status == "SecretaryApproved" ? "Submitted" : p.Status == "Submitted" ? "Calculated" : "Draft";
         }
         else if (action == "Reopen")
         {
@@ -261,14 +261,14 @@ public class PayrollService(HrDbContext db, CalendarService calendar, Attendance
             if (p.Status == "Paid")
                 return;
             if (p.Status != "Locked")
-                throw new InvalidOperationException("General Secretary approval is required before recording payment.");
+                throw new InvalidOperationException("Final Mayor approval is required before recording payment.");
             p.Status = "Paid";
         }
         else
         {
             if (p.SourceHash != await HashAsync(p))
                 throw new InvalidOperationException("Source data or calculation policy changed. Return the run to HR for recalculation before submitting or approving.");
-            p.Status = action == "Submit" ? "Submitted" : "Locked";
+            p.Status = action == "Submit" ? "Submitted" : previous == "Submitted" ? "SecretaryApproved" : "Locked";
         }
 
         db.AuditLogs.Add(new() { Actor = actor, Action = $"Payroll {id}: {previous} → {p.Status}; {action}; {reason}" });

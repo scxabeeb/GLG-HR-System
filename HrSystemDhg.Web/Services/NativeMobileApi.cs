@@ -46,10 +46,10 @@ public static class NativeMobileApi
             if (user != null) await users.UpdateSecurityStampAsync(user);
             return Results.Ok(new { message = "Signed out." });
         }).RequireAuthorization(Policy);
-        auth.MapGet("/me", async (HttpContext ctx, UserManager<ApplicationUser> users) =>
+        auth.MapGet("/me", async (HttpContext ctx, UserManager<ApplicationUser> users, ModuleAccess access) =>
         {
             var user = await users.GetUserAsync(ctx.User);
-            return user == null ? Results.Unauthorized() : Results.Ok(new { user.Email, user.MustChangePassword, IsAdmin = ctx.User.IsInRole("Admin") });
+            return user == null ? Results.Unauthorized() : Results.Ok(new { user.Email, user.MustChangePassword, IsAdmin = ctx.User.IsInRole("Admin"), CanDelegatePayroll=ctx.User.IsInRole("Mayor"), CanReviewPayroll = new[]{"Admin","HR","Finance","General Secretary","Mayor","Deputy Mayor"}.Any(ctx.User.IsInRole) && MenuPermissions.Allows(await access.BlockedAsync(),"payroll.manage") });
         }).RequireAuthorization(Policy);
 
         var api = app.MapGroup("/api/mobile/v2").RequireAuthorization(Policy);
@@ -137,7 +137,7 @@ public static class NativeMobileApi
         if (!await Allowed(access, "tasks")) return Results.Forbid();
         return Results.Ok(await db.WorkTasks.AsNoTracking().Where(t => db.IsAdmin || t.AssigneeId == db.ActorId || t.OwnerId == db.ActorId)
             .OrderBy(t => t.Status >= TaskProgress.Done).ThenBy(t => t.DueDate == null).ThenBy(t => t.DueDate).Take(500)
-            .Select(t => new { t.Id, t.Title, t.Responsibility, t.Description, Status = t.Status.ToString(), t.Priority, t.DueDate, t.AssigneeId, t.TeamId, CanManage = db.IsAdmin || t.OwnerId == db.ActorId, AssigneeName = db.Users.Where(u => u.Id == t.AssigneeId).Select(u => u.Email).FirstOrDefault() }).ToListAsync());
+            .Select(t => new { t.Id, t.Title, t.Responsibility, t.Description, Status = t.Status.ToString(), t.Priority, t.DueDate, t.AssigneeId, t.TeamId, CanManage = db.IsAdmin || t.OwnerId == db.ActorId, AssigneeName = db.Users.Where(u => u.Id == t.AssigneeId).Select(u => db.Employees.Where(e=>e.Id==u.EmployeeId).Select(e=>e.FullName).FirstOrDefault() ?? u.Email ?? u.UserName ?? "Employee").FirstOrDefault() }).ToListAsync());
     }
 
     private static async Task<IResult> TaskStatus(int id, StatusInput input, HrDbContext db, ModuleAccess access, OperationsNotices notices)
@@ -180,7 +180,7 @@ public static class NativeMobileApi
         var agenda = await db.MeetingAgendaItems.AsNoTracking().Where(a => a.MeetingId == id)
             .Select(a => new { a.Id, a.Title, a.Notes }).ToListAsync();
         var attendance = await db.Set<MeetingParticipant>().Where(p => p.MeetingId == id)
-            .Select(p => new { p.UserId, p.AttendedUtc, Name = db.Users.Where(u => u.Id == p.UserId).Select(u => u.Email).FirstOrDefault() }).ToListAsync();
+            .Select(p => new { p.UserId, p.AttendedUtc, Name = db.Users.Where(u => u.Id == p.UserId).Select(u => db.Employees.Where(e=>e.Id==u.EmployeeId).Select(e=>e.FullName).FirstOrDefault() ?? u.Email ?? u.UserName ?? "Employee").FirstOrDefault() }).ToListAsync();
         var mine = attendance.SingleOrDefault(a => a.UserId == db.ActorId);
         return Results.Ok(new { m.Id, m.Title, m.Agenda, m.PublishedMinutes, StartsUtc = DateTime.SpecifyKind(m.StartsUtc, DateTimeKind.Utc), EndsUtc = DateTime.SpecifyKind(m.EndsUtc, DateTimeKind.Utc), m.Location, m.JoinUrl, m.Cancelled, m.EndedUtc,
             AgendaItems = agenda, Attending = attendance.Count(a => a.AttendedUtc != null), Invited = attendance.Count,

@@ -81,3 +81,9 @@ A browser with MediaRecorder, Web Audio and canvas capture is required. Recordin
 ## In-person meetings and minutes
 
 In **Meetings → Manage meetings**, select the in-person format and enter a location, time, agenda and invited employees. Use **Agenda & minutes** to copy the internal agenda link. Only the organizer and invited employees can open it. The organizer can save private draft notes and publish minutes to the invitees' inboxes. Editing a draft does not change the published copy. Use **Upcoming & in progress** or **Past & cancelled** to find a meeting.
+
+## Task comments and redesigned workspaces
+
+Task instructions remain the editable description. Participants and creators can add separate 1–2,000-character comments from task details / activity, including native mobile. Comments retain actor and time in TaskActivities, appear in progress history, and notify the other task participant in-app. Access is checked against task ownership/assignment and menu permissions; comments do not replace descriptions.
+
+Task/meeting lists, reports and editors share the responsive work-module styling. Linked summary cards reflect the current selection. Mobile uses compact task/meeting records, horizontal status filters, and section headings for instructions, scheduling, people, agenda and minutes.

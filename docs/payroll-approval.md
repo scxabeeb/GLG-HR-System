@@ -1,8 +1,8 @@
 # Payroll approval workflow
 
-HR (or Admin for preparation) generates and recalculates payroll. Admin/Finance reviews the calculation and submits it. The General Secretary gives final approval; Admin alone cannot perform that approval. Admin/Finance records payment only after approval. No roles are assigned automatically; an administrator grants Finance and General Secretary access in Users & permissions. Branch and module restrictions continue to apply.
+HR (or Admin for preparation) generates and recalculates payroll. Admin/Finance reviews the calculation and submits it. The General Secretary approves and forwards to the Mayor. The Mayor gives final approval, or a Deputy Mayor with an explicit current grant from an active Mayor. Admin alone cannot give either approval. Admin/Finance records payment only after approval. No roles are assigned automatically; an administrator grants Finance, General Secretary, Mayor and Deputy Mayor access in Users & permissions. Branch and module restrictions continue to apply.
 
-Finance rejection returns generated payroll to HR preparation. General Secretary rejection returns submitted payroll to Admin/Finance review. A reason is required and the stage, actor and timestamp are retained in approval history. Recalculation and source-data changes invalidate pending approval.
+Finance rejection returns generated payroll to HR preparation. General Secretary rejection returns submitted payroll to Admin/Finance review. Mayor rejection returns payroll to the General Secretary. A reason is required and the stage, actor and timestamp are retained in approval history. Recalculation and source-data changes invalidate pending approval.
 
 Existing paid runs remain paid and immutable. Existing locked runs remain approved snapshots. Existing legacy reviewed runs must be submitted to the General Secretary before approval. Draft and calculated runs follow the new workflow on their next transition. No historical payroll amounts are recalculated by deployment.
 
@@ -19,3 +19,9 @@ From 24 November 2026, the default window policy credits the full eight-hour day
 Payroll details show a deduction table with current attendance context and saved calculation amounts. Payslips show only the saved deduction breakdown so historical amounts are not inferred from newer attendance summaries.
 
 Deduction adjustments and waivers append their reasons instead of replacing the original formula, preserving the source explanation shown in payroll and payslip tables.
+
+## Personal tracking and deputy delegation
+
+Employees open My workspace → My requests & approvals (also mobile Profile / Payroll) to see their own leave and payroll stages without unpublished amounts. The native Payroll approvals queue exposes only permitted transitions.
+
+A Mayor grants/revokes Deputy Mayor final approval in Payroll → Deputy Mayor approval access, or the native approval queue's Deputy approval access screen. The server verifies both actual roles, active accounts, and the saved grant at approval time. Removing the Mayor's role or disabling the granting Mayor invalidates the grant. A deputy cannot grant their own access. New approvals go through the SecretaryApproved stage before Locked. Existing historical Locked/Paid snapshots are preserved.

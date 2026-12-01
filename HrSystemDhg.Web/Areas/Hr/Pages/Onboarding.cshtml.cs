@@ -185,7 +185,7 @@ public class OnboardingModel(HrDbContext db, CalendarService calendar, DocumentS
                 Employee.DateOfBirth = Birth;
                 Employee.Nationality = Nationality?.Trim() ?? "";
                 Employee.NationalId = string.IsNullOrWhiteSpace(NationalId) ? null : NationalId;
-                Employee.Phone = Phone?.Trim() ?? "";
+                Employee.Phone = EmployeeContact.Phone(Phone) ?? Employee.Phone;
                 Employee.PersonalEmail = PersonalEmail?.Trim() ?? "";
                 Employee.Address = Address?.Trim() ?? "";
                 Employee.MaritalStatus = Marital?.Trim() ?? "";

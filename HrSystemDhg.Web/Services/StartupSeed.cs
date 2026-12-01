@@ -18,6 +18,8 @@ public static class StartupSeed
             "Finance",
             "HR",
             "General Secretary",
+            "Mayor",
+            "Deputy Mayor",
             "Chairman",
             "Employee"
         }

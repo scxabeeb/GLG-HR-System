@@ -38,26 +38,28 @@ public class DetailsModel(HrDbContext db) : PageModel
         return RedirectToPage(new { employeeId });
     }
 
-    public async Task<IActionResult> OnPostUpdateAsync(int employeeId, string fullName, string? phone, string? nationalId, string workEmail, [FromServices] Microsoft.AspNetCore.Identity.UserManager<ApplicationUser> users)
+    public async Task<IActionResult> OnPostUpdateAsync(int employeeId, string fullName, string? phone, string? nationalId, string? workEmail, [FromServices] Microsoft.AspNetCore.Identity.UserManager<ApplicationUser> users)
     {
         var e = await db.Employees.SingleOrDefaultAsync(x => x.Id == employeeId);
         if (e == null)
             return NotFound();
-        if (string.IsNullOrWhiteSpace(fullName) || !new System.ComponentModel.DataAnnotations.EmailAddressAttribute().IsValid(workEmail) || await db.Employees.IgnoreQueryFilters().AnyAsync(x => x.Id != employeeId && (x.WorkEmail == workEmail || nationalId != null && nationalId != "" && x.NationalId == nationalId)))
+        workEmail=EmployeeContact.Email(workEmail);
+        var normalizedPhone=EmployeeContact.Phone(phone);
+        if (normalizedPhone==null || string.IsNullOrWhiteSpace(fullName) || (workEmail!=null&&!new System.ComponentModel.DataAnnotations.EmailAddressAttribute().IsValid(workEmail)) || await db.Employees.IgnoreQueryFilters().AnyAsync(x => x.Id != employeeId && ((workEmail!=null&&x.WorkEmail == workEmail) || nationalId != null && nationalId != "" && x.NationalId == nationalId)))
         {
             await OnGetAsync(employeeId);
-            ModelState.AddModelError("", "Enter a valid name, unique work email and national ID.");
+            ModelState.AddModelError("", "Enter a name, valid +252 mobile number, optional unique email and unique national ID.");
             return Page();
         }
 
         await using var tx = await db.Database.BeginTransactionAsync();
         if (e.WorkEmail != workEmail)
         {
-            var login = await users.Users.FirstOrDefaultAsync(x => x.EmployeeId == employeeId && x.UserName == e.WorkEmail);
+            var login = await users.Users.FirstOrDefaultAsync(x => x.EmployeeId == employeeId);
             if (login != null)
             {
                 login.Email = workEmail;
-                login.UserName = workEmail;
+                if(login.UserName==e.WorkEmail)login.UserName=workEmail??e.EmployeeNumber;
                 var update = await users.UpdateAsync(login);
                 if (!update.Succeeded)
                 {
@@ -73,7 +75,7 @@ public class DetailsModel(HrDbContext db) : PageModel
 
         e.FullName = fullName;
         e.WorkEmail = workEmail;
-        e.Phone = phone ?? "";
+        e.Phone = normalizedPhone!;
         e.NationalId = string.IsNullOrWhiteSpace(nationalId) ? null : nationalId;
         var result = await Save(employeeId, "updated personal details");
         await tx.CommitAsync();

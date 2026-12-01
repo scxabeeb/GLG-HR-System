@@ -9,7 +9,7 @@ public sealed class RoleAccess(HrDbContext db)
     public const string DeniedMenuClaim="garowe:menu-deny";
     public const string AllowedMenuClaim="garowe:menu-allow";
     public const string DerivedIssuer="GaroweRole";
-    public static readonly string[] BuiltInRoles=["Admin","HR","Management","Finance","General Secretary","Chairman","Employee"];
+    public static readonly string[] BuiltInRoles=["Admin","HR","Management","Finance","General Secretary","Chairman","Mayor","Deputy Mayor","Employee"];
     public static readonly string[] CapabilityRoles=BuiltInRoles.Where(r=>r!="Admin").ToArray();
     public static HashSet<string> Keys=>ModuleAccess.Modules.Select(m=>m.Key).Concat(MenuPermissions.Items.Select(m=>m.Key)).ToHashSet();
     public static bool BuiltIn(string? name)=>BuiltInRoles.Contains(name,StringComparer.OrdinalIgnoreCase);

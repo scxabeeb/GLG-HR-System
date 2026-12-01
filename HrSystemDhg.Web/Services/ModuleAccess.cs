@@ -37,7 +37,7 @@ public sealed class ModuleAccess(HrDbContext db)
             ("hr", _) => "people",
             (_, "/assets/index" or "/assets/edit") => "assets",
             (_, "/reports/index") => "reports",
-            (_, "/me/profile" or "/me/payslip" or "/me/approvals" or "/me/agenda") => "personal",
+            (_, "/me/tracking" or "/me/profile" or "/me/payslip" or "/me/approvals" or "/me/agenda") => "personal",
             (_, "/files/download") => "documents",
             (_, "/operations/messages") => "messages",
             (_, "/operations/tasks" or "/operations/taskreport") => "tasks",

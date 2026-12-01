@@ -21,6 +21,7 @@
         <span class="task-list-toggle">Details</span>
     </summary>
     <div class="task-list-details">
+        <form method="post" asp-page="./TaskReport" asp-page-handler="Comment" asp-route-id="@task.Id"><label>Add a comment<textarea name="comment" maxlength="2000" rows="2" required placeholder="Progress, questions or useful information"></textarea></label><button class="secondary">Post comment</button></form>
         @if (task.AssigneeId == pageModel.Actor) { <p>Assigned to you</p> }
         @if (task.AssigneeId != pageModel.Actor) { <p>Assigned to @assignee</p> }
         @if (task.OwnerId != pageModel.Actor && pageModel.People.TryGetValue(task.OwnerId, out var creator)) { <p>Created by @creator</p> }

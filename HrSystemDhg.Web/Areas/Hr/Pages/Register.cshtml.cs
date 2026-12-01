@@ -20,8 +20,11 @@ public class RegisterModel(HrDbContext db, DocumentService? documents = null) : 
     public string Name { get; set; } = "";
 
     [BindProperty]
-    [Required, EmailAddress, StringLength(256)]
-    public string Email { get; set; } = "";
+    [EmailAddress, StringLength(256)]
+    public string? Email { get; set; }
+
+    [BindProperty, Required, RegularExpression(@"^(\+252)?[0-9]{9}$", ErrorMessage="Enter +252 followed by the 9-digit mobile number.")]
+    public string Phone {get;set;}="+252";
 
     [BindProperty]
     public DateTime Hire { get; set; } = HrSystemDhg.Web.Services.BusinessClock.Today;
@@ -73,7 +76,7 @@ public class RegisterModel(HrDbContext db, DocumentService? documents = null) : 
         ModelState.Remove(nameof(InitialPassword));
         ModelState.Remove(nameof(Pin));
         await OnGetAsync();
-        Number = Number?.Trim() ?? ""; Name = Name?.Trim() ?? ""; Email = Email?.Trim() ?? ""; Title = Title?.Trim() ?? "";
+        Number = Number?.Trim() ?? ""; Name = Name?.Trim() ?? ""; Email = EmployeeContact.Email(Email); Title = Title?.Trim() ?? "";
         Pin = null;
         var terminal = Terminals.SingleOrDefault(d => d.Id == TerminalId);
         if (TerminalId != null && terminal == null)
@@ -81,17 +84,19 @@ public class RegisterModel(HrDbContext db, DocumentService? documents = null) : 
         if (Hire == default) ModelState.AddModelError(nameof(Hire), "Select a valid hire date.");
         if (Hire > HrSystemDhg.Web.Services.BusinessClock.Today && !(await db.Settings.FirstOrDefaultAsync() ?? new()).AllowFutureHires)
             ModelState.AddModelError(nameof(Hire), "Future hire dates are disabled in System settings.");
-        if (await users.FindByEmailAsync(Email) != null || await users.FindByNameAsync(Email) != null)
+        var normalizedPhone = EmployeeContact.Phone(Phone);
+        if(normalizedPhone==null)ModelState.AddModelError(nameof(Phone),"Enter +252 followed by the 9-digit mobile number.");
+        if (Email != null && (await users.FindByEmailAsync(Email) != null || await users.FindByNameAsync(Email) != null))
             ModelState.AddModelError(nameof(Email), "An account already uses this email address.");
         if (!ModelState.IsValid) return Page();
         var dept = await db.Departments.SingleOrDefaultAsync(x => x.Id == DepartmentId && x.IsActive);
-        if (dept == null || !dept.ServesBranch(BranchId) || (dept.RequiresSubDepartment && SubDepartmentId == null) || (SubDepartmentId != null && !await db.SubDepartments.AnyAsync(x => x.Id == SubDepartmentId && x.DepartmentId == DepartmentId && x.IsActive)) || !await db.Branchs.AnyAsync(x => x.Id == BranchId && x.IsActive) || (Hire > HrSystemDhg.Web.Services.BusinessClock.Today && !(await db.Settings.FirstOrDefaultAsync() ?? new()).AllowFutureHires) || string.IsNullOrWhiteSpace(Name) || !new System.ComponentModel.DataAnnotations.EmailAddressAttribute().IsValid(Email))
+        if (dept == null || !dept.ServesBranch(BranchId) || (dept.RequiresSubDepartment && SubDepartmentId == null) || (SubDepartmentId != null && !await db.SubDepartments.AnyAsync(x => x.Id == SubDepartmentId && x.DepartmentId == DepartmentId && x.IsActive)) || !await db.Branchs.AnyAsync(x => x.Id == BranchId && x.IsActive) || (Hire > HrSystemDhg.Web.Services.BusinessClock.Today && !(await db.Settings.FirstOrDefaultAsync() ?? new()).AllowFutureHires) || string.IsNullOrWhiteSpace(Name) || (Email != null && !new System.ComponentModel.DataAnnotations.EmailAddressAttribute().IsValid(Email)))
         {
             ModelState.AddModelError("", "Valid active department, employee details and hire date are required.");
             return Page();
         }
 
-        if (await db.Employees.IgnoreQueryFilters().AnyAsync(x => x.WorkEmail == Email || (Pin != null && x.ZkPin == Pin)))
+        if (await db.Employees.IgnoreQueryFilters().AnyAsync(x => (Email != null && x.WorkEmail == Email) || (Pin != null && x.ZkPin == Pin)))
         {
             ModelState.AddModelError("", "Employee number, email or PIN already exists.");
             return Page();
@@ -119,6 +124,7 @@ public class RegisterModel(HrDbContext db, DocumentService? documents = null) : 
                 FullName = Name,
                 RegistrationComplete = false,
                 WorkEmail = Email,
+                Phone = normalizedPhone!,
                 HireDate = Hire,
                 ZkPin = string.IsNullOrWhiteSpace(Pin) ? null : Pin
             };
@@ -190,11 +196,11 @@ public class RegisterModel(HrDbContext db, DocumentService? documents = null) : 
         }
     }
 
-    private const string CsvColumns = "Number,Name,Email,Hire,BranchId,DepartmentId,SubDepartmentId,Title,Pin,TerminalId,InitialPassword";
+    private const string CsvColumns = "Number,Name,Email,Phone,Hire,BranchId,DepartmentId,SubDepartmentId,Title,Pin,TerminalId,InitialPassword";
 
     public IActionResult OnGetSample()
     {
-        return RegistrationCsv.Download("employees-sample", CsvColumns, [[null, "Example employee", "employee@example.com", BusinessClock.Today, 1, 1, null, "Officer", null, null, null]]);
+        return RegistrationCsv.Download("employees-sample", CsvColumns, [[null, "Example employee", null, "+252615000001", BusinessClock.Today, 1, 1, null, "Officer", null, null, null]]);
     }
 
     public async Task<IActionResult> OnGetExportAsync()
@@ -203,7 +209,7 @@ public class RegisterModel(HrDbContext db, DocumentService? documents = null) : 
             .Select(e => new { Employee = e, Assignment = db.EmployeeAssignments.Where(a => a.EmployeeId == e.Id)
                 .OrderBy(a => a.EffectiveFrom).ThenBy(a => a.Id).FirstOrDefault() }).ToListAsync();
         Response.Headers.CacheControl = "no-store";
-        return RegistrationCsv.Download("employees", CsvColumns, records.Select(x => new object?[] { x.Employee.EmployeeNumber, x.Employee.FullName, x.Employee.WorkEmail, x.Employee.HireDate, x.Assignment?.BranchId, x.Assignment?.DepartmentId, x.Assignment?.SubDepartmentId, x.Assignment?.JobTitle, x.Employee.ZkPin, null, null }));
+        return RegistrationCsv.Download("employees", CsvColumns, records.Select(x => new object?[] { x.Employee.EmployeeNumber, x.Employee.FullName, x.Employee.WorkEmail, x.Employee.Phone, x.Employee.HireDate, x.Assignment?.BranchId, x.Assignment?.DepartmentId, x.Assignment?.SubDepartmentId, x.Assignment?.JobTitle, x.Employee.ZkPin, null, null }));
     }
 
     public Task<IActionResult> OnPostImportAsync(IFormFile? upload, [FromServices] Microsoft.AspNetCore.Identity.UserManager<ApplicationUser> users)
@@ -214,7 +220,8 @@ public class RegisterModel(HrDbContext db, DocumentService? documents = null) : 
             ModelState.Clear();
             Number = "";
             Name = row.Get<string>("Name");
-            Email = row.Get<string>("Email");
+            Email = EmployeeContact.Email(row.Get<string>("Email"));
+            Phone = row.Get<string>("Phone");
             Hire = row.Get<DateTime>("Hire");
             BranchId = row.Get<int>("BranchId");
             DepartmentId = row.Get<int>("DepartmentId");

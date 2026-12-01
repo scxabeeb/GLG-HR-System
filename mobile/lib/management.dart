@@ -2,6 +2,7 @@ import 'ui_preferences.dart';
 import 'package:flutter/material.dart';
 import 'api.dart';
 import 'reports.dart';
+import 'work_widgets.dart';
 import 'main.dart'
     show DataView, FormPage, TaskScreen, contentList, date, message;
 
@@ -298,6 +299,7 @@ class _TaskEditorState extends State<TaskEditor> {
       else if (error != null)
         UiText.raw(error!)
       else ...[
+        const WorkSectionHeading('Task brief', icon: Icons.assignment_outlined),
         if (widget.team != null)
           UiText('Parent task · ${widget.team!['title']}'),
         TextField(
@@ -335,6 +337,10 @@ class _TaskEditorState extends State<TaskEditor> {
             ),
           ),
         if (!widget.createTeam) ...[
+          const WorkSectionHeading(
+            'Schedule & priority',
+            icon: Icons.schedule_outlined,
+          ),
           OutlinedButton.icon(
             icon: const Icon(Icons.calendar_today_outlined),
             label: UiText.raw(
@@ -374,6 +380,10 @@ class _TaskEditorState extends State<TaskEditor> {
             onChanged: (v) => setState(() => priority = v!),
           ),
         ],
+        const WorkSectionHeading(
+          'People & responsibilities',
+          icon: Icons.groups_outlined,
+        ),
         PeoplePicker(
           people: people,
           selected: selected,
@@ -407,6 +417,27 @@ class TeamTasks extends StatelessWidget {
         await api.get('/api/mobile/v2/manage/options?module=tasks'),
       ],
       builder: (data, reload) => contentList([
+        WorkOverview(
+          title: 'Team tasks',
+          subtitle: 'Shared goals, clear responsibilities',
+          stats: [
+            ('Teams', (data[0] as List).length),
+            (
+              'Assignments',
+              (data[0] as List).fold<int>(
+                0,
+                (sum, t) => sum + (t['total'] as num).toInt(),
+              ),
+            ),
+            (
+              'Completed',
+              (data[0] as List).fold<int>(
+                0,
+                (sum, t) => sum + (t['done'] as num).toInt(),
+              ),
+            ),
+          ],
+        ),
         if (data[1]['canAssign'] == true)
           FilledButton.icon(
             icon: const Icon(Icons.add),
@@ -420,77 +451,110 @@ class TeamTasks extends StatelessWidget {
         if ((data[0] as List).isEmpty) const UiText('No team tasks yet.'),
         for (final team in data[0] as List)
           Card(
-            child: Padding(
-              padding: const EdgeInsets.all(16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  UiText.raw(
-                    team['title'],
-                    style: Theme.of(context).textTheme.titleMedium,
-                  ),
-                  UiText.raw(team['brief'] ?? ''),
-                  const SizedBox(height: 8),
-                  LinearProgressIndicator(
-                    value: team['total'] == 0
-                        ? 0
-                        : (team['done'] as num) / (team['total'] as num),
-                  ),
-                  UiText(
-                    '${team['done']} / ${team['total']} assignments complete',
-                  ),
-                  UiText(
-                    'Team: ${(team['members'] as List).map((p) => p['name']).join(', ')}',
-                  ),
-                  for (final sub in team['subtasks'] as List)
-                    ExpansionTile(
-                      title: UiText.raw(sub['responsibility']),
-                      children: [
-                        for (final assignment
-                            in sub['assignments'] as List? ?? [])
-                          ListTile(
-                            dense: true,
-                            title: UiText.raw(
-                              assignment['assigneeName'] ?? 'Employee',
-                            ),
-                            subtitle: UiText.raw(assignment['status']),
-                            trailing: const Icon(Icons.chevron_right),
-                            onTap:
-                                team['canManage'] == true ||
-                                    assignment['assigneeId'] ==
-                                        data[1]['actorId']
-                                ? () => openManager(
-                                    context,
-                                    TaskScreen(
-                                      api: api,
-                                      task: Map<String, dynamic>.from(
-                                        assignment,
-                                      ),
-                                    ),
-                                    reload,
-                                  )
-                                : null,
-                          ),
-                      ],
-                    ),
-                  if (team['canManage'] == true)
-                    OutlinedButton.icon(
-                      icon: const Icon(Icons.add),
-                      label: const UiText('Add subtask'),
-                      onPressed: () => openManager(
-                        context,
-                        TaskEditor(
-                          api: api,
-                          team: Map<String, dynamic>.from(team),
-                        ),
-                        reload,
-                      ),
-                    ),
-                ],
+            child: ExpansionTile(
+              leading: Icon(
+                Icons.groups_outlined,
+                color: Theme.of(context).colorScheme.primary,
               ),
+              title: UiText.raw(
+                team['title'],
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: Theme.of(
+                  context,
+                ).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700),
+              ),
+              subtitle: Padding(
+                padding: const EdgeInsets.only(top: 8, bottom: 8),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    LinearProgressIndicator(
+                      value: team['total'] == 0
+                          ? 0
+                          : (team['done'] as num) / (team['total'] as num),
+                      minHeight: 4,
+                      borderRadius: BorderRadius.circular(4),
+                    ),
+                    const SizedBox(height: 7),
+                    UiText(
+                      '${team['done']} / ${team['total']} complete · ${(team['members'] as List).length} members',
+                      style: Theme.of(context).textTheme.labelSmall,
+                    ),
+                  ],
+                ),
+              ),
+              childrenPadding: const EdgeInsets.fromLTRB(14, 0, 14, 14),
+              children: [
+                if ((team['brief'] ?? '').toString().isNotEmpty)
+                  UiText.raw(team['brief']),
+                ExpansionTile(
+                  title: UiText(
+                    'Team members · ${(team['members'] as List).length}',
+                  ),
+                  children: [
+                    for (final member in team['members'] as List)
+                      ListTile(
+                        dense: true,
+                        leading: const Icon(Icons.person_outline, size: 18),
+                        title: UiText.raw(member['name'] ?? 'Employee'),
+                      ),
+                  ],
+                ),
+                const WorkSectionHeading(
+                  'Subtasks & responsibilities',
+                  icon: Icons.account_tree_outlined,
+                ),
+                for (final sub in team['subtasks'] as List)
+                  ExpansionTile(
+                    title: UiText.raw(sub['responsibility']),
+                    children: [
+                      if ((sub['description'] ?? '').toString().isNotEmpty)
+                        Padding(
+                          padding: const EdgeInsets.all(12),
+                          child: UiText.raw(sub['description']),
+                        ),
+                      for (final assignment
+                          in sub['assignments'] as List? ?? [])
+                        ListTile(
+                          dense: true,
+                          title: UiText.raw(
+                            assignment['assigneeName'] ?? 'Employee',
+                          ),
+                          subtitle: UiText.raw(assignment['status']),
+                          trailing: const Icon(Icons.chevron_right),
+                          onTap:
+                              team['canManage'] == true ||
+                                  assignment['assigneeId'] == data[1]['actorId']
+                              ? () => openManager(
+                                  context,
+                                  TaskScreen(
+                                    api: api,
+                                    task: Map<String, dynamic>.from(assignment),
+                                  ),
+                                  reload,
+                                )
+                              : null,
+                        ),
+                    ],
+                  ),
+                if (team['canManage'] == true)
+                  OutlinedButton.icon(
+                    icon: const Icon(Icons.add),
+                    label: const UiText('Add subtask'),
+                    onPressed: () => openManager(
+                      context,
+                      TaskEditor(
+                        api: api,
+                        team: Map<String, dynamic>.from(team),
+                      ),
+                      reload,
+                    ),
+                  ),
+              ],
             ),
           ),
-      ]),
+      ], refresh: () async => reload()),
     ),
   );
 }
@@ -511,13 +575,14 @@ class TaskHistory extends StatelessWidget {
         ),
         UiText('Assigned to ${task['assigneeName'] ?? 'Employee'}'),
         UiText('Status · ${task['status']}'),
+        TaskCommentBox(api: api, id: id, onSaved: reload),
         for (final event in task['activity'])
           Card(
             child: ListTile(
               leading: const Icon(Icons.history),
               title: UiText.raw(event['action']),
               subtitle: UiText(
-                '${event['actor'] ?? 'User'} · ${date(event['recordedUtc'], time: true)}\n${event['changedFields'] ?? ''}${event['newStatus'] == null ? '' : '\n${event['previousStatus'] ?? ''} → ${event['newStatus']}'}',
+                '${event['actor'] ?? 'User'} · ${date(event['recordedUtc'], time: true)}\n${event['note'] ?? event['changedFields'] ?? ''}${event['newStatus'] == null ? '' : '\n${event['previousStatus'] ?? ''} → ${event['newStatus']}'}',
               ),
             ),
           ),
@@ -668,6 +733,10 @@ class _MeetingEditorState extends State<MeetingEditor> {
   Widget build(BuildContext context) => FormPage(
     title: widget.meeting == null ? 'Schedule meeting' : 'Edit meeting',
     children: [
+      const WorkSectionHeading(
+        'Meeting essentials',
+        icon: Icons.event_note_outlined,
+      ),
       if (loading)
         const Center(child: CircularProgressIndicator())
       else if (error != null)
@@ -746,6 +815,10 @@ class _MeetingEditorState extends State<MeetingEditor> {
           onPressed: busy ? null : () => selectTime(false),
         ),
         const UiText('Meeting times are East Africa Time (UTC+3).'),
+        const WorkSectionHeading(
+          'Invite participants',
+          icon: Icons.groups_outlined,
+        ),
         PeoplePicker(
           people: people,
           selected: selected,
@@ -816,5 +889,77 @@ class _MinutesEditorState extends State<MinutesEditor> {
         child: UiText(busy ? 'Publishing…' : 'Publish minutes to participants'),
       ),
     ],
+  );
+}
+
+class TaskCommentBox extends StatefulWidget {
+  const TaskCommentBox({
+    super.key,
+    required this.api,
+    required this.id,
+    required this.onSaved,
+  });
+  final Api api;
+  final int id;
+  final VoidCallback onSaved;
+  @override
+  State<TaskCommentBox> createState() => _TaskCommentBoxState();
+}
+
+class _TaskCommentBoxState extends State<TaskCommentBox> {
+  final text = TextEditingController();
+  bool busy = false;
+  @override
+  void dispose() {
+    text.dispose();
+    super.dispose();
+  }
+
+  Future<void> post() async {
+    if (text.text.trim().isEmpty) return;
+    setState(() => busy = true);
+    try {
+      await widget.api.post(
+        '/api/mobile/v2/manage/tasks/${widget.id}/comments',
+        {'text': text.text.trim()},
+      );
+      text.clear();
+      widget.onSaved();
+    } catch (error) {
+      if (mounted) message(context, error);
+    } finally {
+      if (mounted) setState(() => busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => Card(
+    child: Padding(
+      padding: const EdgeInsets.all(14),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const WorkSectionHeading(
+            'Comments & updates',
+            icon: Icons.chat_bubble_outline,
+          ),
+          TextField(
+            controller: text,
+            minLines: 2,
+            maxLines: 5,
+            maxLength: 2000,
+            decoration: const InputDecoration(
+              hintText: 'Share progress, a question or useful information',
+            ),
+          ),
+          const SizedBox(height: 8),
+          FilledButton.icon(
+            onPressed: busy ? null : post,
+            icon: const Icon(Icons.send_outlined),
+            label: UiText(busy ? 'Sending…' : 'Post comment'),
+          ),
+        ],
+      ),
+    ),
   );
 }

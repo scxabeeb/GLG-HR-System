@@ -5,8 +5,10 @@
 @inject PortalBranding Branding
 @inject ModuleAccess ModulePermissions
 @{
+    var workPage = ViewContext.RouteData.Values["page"]?.ToString();
+    var modernWork = workPage is "/Operations/Tasks" or "/Operations/TaskReport" or "/Operations/Meetings" or "/Operations/MeetingDetails" or "/Operations/MeetingReport" or "/Operations/MeetingRecordings";
     var signedIn = User.Identity?.IsAuthenticated == true;
-    var portalRole = User.IsInRole("Admin") ? "Administrator" : User.IsInRole("General Secretary") ? "General Secretary" : User.IsInRole("Management") ? "Management" : User.IsInRole("HR") ? "Human resources" : User.IsInRole("Finance") ? "Finance" : User.IsInRole("General Secretary") ? "General Secretary" : "Employee workspace";
+    var portalRole = User.IsInRole("Admin") ? "Administrator" : User.IsInRole("Mayor") ? "Mayor" : User.IsInRole("Deputy Mayor") ? "Deputy Mayor" : User.IsInRole("General Secretary") ? "General Secretary" : User.IsInRole("Management") ? "Management" : User.IsInRole("HR") ? "Human resources" : User.IsInRole("Finance") ? "Finance" : User.IsInRole("General Secretary") ? "General Secretary" : "Employee workspace";
     var operationsActor = OperationsDb.ActorId;
     var isErrorPage = ViewContext.HttpContext.Request.Path.StartsWithSegments("/Error");
     var brand = isErrorPage ? new PortalBranding.Brand("Garowe City Management System", "Garowe City", "Management System", "Garowe Local Government", "/images/garowe-local-government.jpg") : await Branding.GetAsync();
@@ -27,7 +29,7 @@
     var unreadOperations = operationsActor == null || isErrorPage ? 0 : await OperationsNotices.Visible(
         OperationsDb.OperationsNotifications.Where(n => n.RecipientId == operationsActor && n.ReadUtc == null), hiddenModules).CountAsync();
 }
-<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"/><meta name="viewport" content="width=device-width, initial-scale=1"/><title>@ViewData["Title"] · @brand.Name</title><link rel="icon" href="@brand.LogoUrl"/><script src="~/js/ui-preferences.js" asp-append-version="true"></script><link rel="stylesheet" href="~/css/site.css" asp-append-version="true"/><link rel="stylesheet" href="~/css/civic.css" asp-append-version="true"/><link rel="stylesheet" href="~/css/portal.css" asp-append-version="true"/><link rel="stylesheet" href="~/css/workspace-polish.css" asp-append-version="true"/><link rel="stylesheet" href="~/css/ui-preferences.css" asp-append-version="true"/></head><body class="civic-shell @(signedIn ? "" : "civic-public") @(ViewData["AuthPage"] is true ? "civic-auth" : "")"><a class="skip-link" href="#main-content">Skip to main content</a><button class="nav-scrim" aria-label="Close navigation" onclick="toggleNavigation()"></button><aside id="workspace-nav"><a class="brand" href="/" aria-label="@(brand.Name + " home")"><img class="brand-logo" src="@brand.LogoUrl" alt="@brand.Organization"/><span class="brand-copy"><span class="brand-name">@brand.ShortName</span><span class="brand-subtitle">@brand.Subtitle</span></span></a><div class="nav-tools"><span>YOUR WORKSPACE</span><button type="button" id="expand-menus">Expand all</button></div><label class="nav-search"><span class="sr-only">Find a menu</span><input type="search" id="nav-search" placeholder="Find a menu…" autocomplete="off"/></label><p id="nav-no-results" hidden>No matching menus</p><nav aria-label="Main navigation">
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"/><meta name="viewport" content="width=device-width, initial-scale=1"/><title>@ViewData["Title"] · @brand.Name</title><link rel="icon" href="@brand.LogoUrl"/><script src="~/js/ui-preferences.js" asp-append-version="true"></script><link rel="stylesheet" href="~/css/site.css" asp-append-version="true"/><link rel="stylesheet" href="~/css/civic.css" asp-append-version="true"/><link rel="stylesheet" href="~/css/portal.css" asp-append-version="true"/><link rel="stylesheet" href="~/css/workspace-polish.css" asp-append-version="true"/><link rel="stylesheet" href="~/css/ui-preferences.css" asp-append-version="true"/><link rel="stylesheet" href="~/css/work-modules.css" asp-append-version="true"/></head><body class="civic-shell @(modernWork ? "work-module" : "") @(signedIn ? "" : "civic-public") @(ViewData["AuthPage"] is true ? "civic-auth" : "")"><a class="skip-link" href="#main-content">Skip to main content</a><button class="nav-scrim" aria-label="Close navigation" onclick="toggleNavigation()"></button><aside id="workspace-nav"><a class="brand" href="/" aria-label="@(brand.Name + " home")"><img class="brand-logo" src="@brand.LogoUrl" alt="@brand.Organization"/><span class="brand-copy"><span class="brand-name">@brand.ShortName</span><span class="brand-subtitle">@brand.Subtitle</span></span></a><div class="nav-tools"><span>YOUR WORKSPACE</span><button type="button" id="expand-menus">Expand all</button></div><label class="nav-search"><span class="sr-only">Find a menu</span><input type="search" id="nav-search" placeholder="Find a menu…" autocomplete="off"/></label><p id="nav-no-results" hidden>No matching menus</p><nav aria-label="Main navigation">
 @if (signedIn)
 {
     <details class="nav-group" data-menu="workspace">
@@ -36,7 +38,7 @@
         @if (Show("personal"))
         {
             @if(staff || User.IsInRole("Employee")){<a href="/Me/Profile">My workspace</a>}
-            <a href="/Me/Agenda">My agenda</a>
+            <a href="/Me/Agenda">My agenda</a><a href="/Me/Tracking">My requests &amp; approvals</a>
         }
         @if (await StaffMessages.CanSendAsync()) { <a href="/Operations/Messages">Staff messages</a> }
     </details>

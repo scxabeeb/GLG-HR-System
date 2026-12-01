@@ -38,6 +38,8 @@ class Api {
   String? email;
   bool mustChange = false;
   bool isAdmin = false;
+  bool canReviewPayroll = false;
+  bool canDelegatePayroll = false;
   VoidCallback? onUnauthorized;
 
   Future<bool> restore() async {
@@ -60,6 +62,8 @@ class Api {
     email = data['email'] as String?;
     mustChange = data['mustChangePassword'] == true;
     isAdmin = data['isAdmin'] == true;
+    canReviewPayroll = data['canReviewPayroll'] == true;
+    canDelegatePayroll = data['canDelegatePayroll'] == true;
   }
 
   Future<void> login(String username, String password) async {
@@ -97,6 +101,8 @@ class Api {
     token = null;
     email = null;
     isAdmin = false;
+    canReviewPayroll = false;
+    canDelegatePayroll = false;
     await _storage.delete(key: 'garowe-native-token');
   }
 

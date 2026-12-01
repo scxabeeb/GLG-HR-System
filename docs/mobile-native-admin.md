@@ -15,3 +15,9 @@ Validation: `scripts/check-native-admin.py` creates a private temporary MySQL in
 Module record lists and management tabs now show an explicit Register/Add/Create button. Creation loads a fresh form, rather than carrying an edited record's identifier. Employee and asset directories route to their corresponding registration modules. New-record forms hide internal identity/version and list-filter controls. Nested bound input objects now expose their editable fields, with asset photo navigation internals excluded. Department parent branches, leave types and vehicle references use named selectors.
 
 Validation adds actual asset creation to the isolated API fixture and a 320px native asset registration widget test. The complete mobile suite now contains 13 passing tests.
+
+## 2.6.0 workspace and workflow update
+
+Tasks and Meetings use compact records, fixed search/status controls, summary counts and clear editor/detail sections. Personal Profile and Payroll link to My requests & approvals. Authorized payroll users can review calculated employee amounts and submit/approve/return runs natively. The Mayor can grant/revoke Deputy approval from the native Payroll approvals page; all actions are rechecked by the server. Task comments post through activity history. Employee registration fields come from the updated native form schema, with optional email and required +252 mobile.
+
+The release uses Android versionCode 2010 and production HTTPS APIs. Validation includes 25 Flutter tests, backend permission/state integration checks, and responsive light/dark web captures at 320, 390 and 1440 pixels.

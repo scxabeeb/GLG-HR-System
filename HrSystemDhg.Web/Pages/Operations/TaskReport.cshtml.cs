@@ -51,6 +51,9 @@ public class TaskReportModel(HrDbContext db, OperationsNotices notices) : PageMo
         };
     }
 
+    public async Task<IActionResult> OnPostCommentAsync(int id,string? comment,[FromServices] ModuleAccess access){
+        try{await TaskComments.AddAsync(db,access,id,comment);return RedirectToPage(new{taskId=id});}catch(UnauthorizedAccessException){return Forbid();}catch(ArgumentException error){ModelState.AddModelError("",error.Message);TaskId=id;return await OnGetAsync();}
+    }
     public async Task<IActionResult> OnGetAsync()
     {
         Response.Headers.CacheControl = "no-store";

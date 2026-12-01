@@ -10,7 +10,7 @@ public static class RoleHierarchy
         foreach (var current in user.Identities)
             foreach (var inherited in current.Claims.Where(c => c.Issuer == "RoleHierarchy" && c.Type == current.RoleClaimType && c.Value == "Management").ToArray())
                 current.RemoveClaim(inherited);
-        var identity = user.Identities.FirstOrDefault(i => i.IsAuthenticated && i.HasClaim(i.RoleClaimType, "General Secretary"));
+        var identity = user.Identities.FirstOrDefault(i => i.IsAuthenticated && i.Claims.Any(c=>c.Type==i.RoleClaimType&&c.Value is ("General Secretary" or "Mayor" or "Deputy Mayor")));
         if (identity != null && !user.IsInRole("Management"))
             identity.AddClaim(new Claim(identity.RoleClaimType, "Management", ClaimValueTypes.String, "RoleHierarchy"));
     }

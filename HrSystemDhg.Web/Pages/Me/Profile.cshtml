@@ -7,6 +7,7 @@
 </div>
 <div class="actions">
     <a class="button secondary" asp-page="./Agenda">My agenda</a>
+    <a class="button" asp-page="./Tracking">My leave &amp; payroll status</a>
     @if (canRecordLeave && Model.Employee != null) {
         <a class="button secondary" asp-area="Hr" asp-page="/Leave" asp-route-record="true" asp-fragment="record-leave">Record leave for an employee</a>
     }
@@ -83,7 +84,7 @@
 </tr>@foreach(var l in Model.Leave){<tr>
 <td>@l.From.ToString("dd MMM yyyy") – @l.To.ToString("dd MMM yyyy")<br/>@l.StartTime – @l.EndTime</td>
 <td>@l.Reason</td>
-<td>@l.Status<br/>@l.DecisionReason</td>
+<td><strong>@HrSystemDhg.Web.Services.EmployeeTracking.LeaveStage(l.Status)</strong><br/>@l.DecisionReason</td>
 <td>@if(l.Status=="Pending"){<form method="post" asp-page-handler="Cancel">
 <input type="hidden" name="id" value="@l.Id"/>
 <button>Cancel</button>
