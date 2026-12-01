@@ -17,5 +17,9 @@ public static class PayrollWorkflow
         "Draft"=>"HR preparation", "Calculated"=>"Awaiting Finance / Admin review", "Reviewed"=>"Reviewed — ready to submit",
         "Submitted"=>"Awaiting General Secretary approval", "SecretaryApproved"=>"Awaiting Mayor approval", "Locked"=>"Approved", "Paid"=>"Paid",_=>status
     };
+    public static string Office(string status)=>status switch {
+        "Draft"=>"HR", "Calculated" or "Reviewed"=>"Admin / Finance", "Submitted"=>"General Secretary",
+        "SecretaryApproved"=>"Mayor / authorized Deputy Mayor", "Locked"=>"Admin / Finance — payment", "Paid"=>"Completed",_=>"Not assigned"
+    };
     public static int Stage(string status)=>status switch {"Calculated" or "Reviewed"=>1,"Submitted"=>2,"SecretaryApproved"=>3,"Locked"=>4,"Paid"=>5,_=>0};
 }

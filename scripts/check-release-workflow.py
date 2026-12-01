@@ -21,6 +21,7 @@ shutil.copyfile(root/'scripts/fixtures/mayor-payroll.cs',worker/'Program.cs')
 worker_env=os.environ.copy();worker_env['RELEASE_FIXTURE_CONNECTION']=env['ConnectionStrings__DefaultConnection']
 subprocess.run(['dotnet','run','--project',str(worker/'check.csproj'),'-p:NuGetAudit=false'],env=worker_env,check=True)
 tracking=request('workflow');assert tracking['linked'] and tracking['organization'] and tracking['payroll']
+assert tracking['payroll'][0]['currentOffice']=='HR'
 runid=sql('SELECT MAX(Id) FROM PayrollPeriods')
 assert request('payroll-review/'+runid)['stage']=='HR preparation'
 print('PASS optional unique emails, mandatory normalized +252 phones, task comment persistence and empty comment validation. No external messages or payments.')

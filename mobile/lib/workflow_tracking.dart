@@ -54,6 +54,20 @@ class WorkflowTrackingScreen extends StatelessWidget {
             style: Theme.of(context).textTheme.titleSmall,
           ),
           const SizedBox(height: 8),
+          if ((item['currentOffice'] ?? '').toString().isNotEmpty)
+            Wrap(
+              spacing: 8,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                const Icon(Icons.business_outlined, size: 18),
+                const UiText('Currently with'),
+                UiText.raw(
+                  item['currentOffice'],
+                  style: const TextStyle(fontWeight: FontWeight.w700),
+                ),
+              ],
+            ),
+          const SizedBox(height: 6),
           UiText.raw(item['stage'] ?? item['status']),
           const SizedBox(height: 12),
           LinearProgressIndicator(

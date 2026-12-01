@@ -40,3 +40,6 @@ using(var db=Context("Mayor")){await db.UserRoles.Where(r=>r.UserId==actors["May
 using(var db=Context("Deputy Mayor"))if(await PayrollDelegation.CanApproveAsync(db))throw new Exception("Inactive Mayor role retained delegate power");
 if(EmployeeContact.Phone("615000001")!="+252615000001"||EmployeeContact.Phone("+252")!=null||EmployeeContact.Email(" ")!=null)throw new Exception("Contact validation failed");
 Console.WriteLine("PASS ordered Finance → Secretary → delegated Mayor approval, premature payment denial, revocation, rejection routing and contact normalization.");
+
+foreach(var (status,office) in new[]{("Draft","HR"),("Calculated","Admin / Finance"),("Reviewed","Admin / Finance"),("Submitted","General Secretary"),("SecretaryApproved","Mayor / authorized Deputy Mayor"),("Locked","Admin / Finance — payment"),("Paid","Completed")})if(PayrollWorkflow.Office(status)!=office)throw new Exception("Incorrect office: "+status);
+if(EmployeeTracking.LeaveOffice("Pending")!="HR"||EmployeeTracking.LeaveOffice(LeaveService.Submitted)!="General Secretary"||EmployeeTracking.LeaveOffice("Approved")!="Completed")throw new Exception("Incorrect leave office");

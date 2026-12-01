@@ -48,6 +48,7 @@ class TrackingApi extends Api {
             'status': 'Pending',
             'stage': 'With HR — awaiting submission',
             'step': 0,
+            'currentOffice': 'HR',
           },
         ],
         'payroll': [
@@ -58,6 +59,7 @@ class TrackingApi extends Api {
             'status': 'SecretaryApproved',
             'stage': 'Awaiting Mayor approval',
             'step': 3,
+            'currentOffice': 'Mayor / authorized Deputy Mayor',
           },
         ],
       };
@@ -95,6 +97,8 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
+    expect(find.text('Currently with'), findsNWidgets(2));
+    expect(find.text('Mayor / authorized Deputy Mayor'), findsOneWidget);
     expect(find.text('With HR — awaiting submission'), findsOneWidget);
     expect(find.text('Awaiting Mayor approval'), findsOneWidget);
     expect(tester.takeException(), isNull);
