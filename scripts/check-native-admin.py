@@ -74,6 +74,7 @@ with tempfile.TemporaryDirectory(prefix='garowe-admin-',dir='/private/tmp') as f
   action('register','OnPostAsync',{'Name':'','Email':'invalid','Title':'','Hire':'2026-01-01','BranchId':b,'DepartmentId':dept},400)
   action('roles','OnPostDeleteAsync',{'id':sql("SELECT Id FROM AspNetRoles WHERE Name='Admin'")},400)
   action('branches','OnPostAsync',{'Name':'Duplicate','Code':'A','Timezone':'Africa/Mogadishu','Active':True},400)
+  if os.environ.get('DHG_MESSAGES_CHECK')=='1':exec((root/'scripts/check-staff-messages.py').read_text())
   if os.environ.get('DHG_AUTOMATION_CHECK')=='1':exec((root/'scripts/check-automation-api.py').read_text())
   request('admin/data-reset/load',{'values':{}},404)
   request('admin/users/action/DeleteDatabase',{'values':{}},404)

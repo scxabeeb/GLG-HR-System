@@ -37,6 +37,7 @@ public partial class HrDbContext(DbContextOptions<HrDbContext> options, IHttpCon
     public DbSet<SalaryVersion> SalaryVersions => Set<SalaryVersion>();
     public DbSet<WorkRule> WorkRules => Set<WorkRule>();
     public DbSet<DeductionRule> DeductionRules => Set<DeductionRule>();
+    public DbSet<StaffMessageBatch> StaffMessageBatches => Set<StaffMessageBatch>();
     public DbSet<ZkDeviceCommand> ZkDeviceCommands => Set<ZkDeviceCommand>();
     public DbSet<ZkDevice> ZkDevices => Set<ZkDevice>();
     public DbSet<ZkPunchReview> ZkPunchReviews => Set<ZkPunchReview>();

@@ -26,6 +26,7 @@ public static class NativeAdminWorkspace
         new("employee-details", "Employee details", "HR", typeof(Pages.Hr.DetailsModel)),
         new("onboarding", "Employee onboarding", "HR", typeof(Pages.Hr.OnboardingModel)),
         new("employment", "Employment & shifts", "HR", typeof(Pages.Hr.EmploymentModel)),
+        new("staff-messages", "Staff messages & broadcasts", "Communications", typeof(Pages.Operations.MessagesModel)),
         new("whatsapp", "Notifications & WhatsApp", "Administration", typeof(Pages.Admin.WhatsAppModel)),
         new("attendance", "Attendance management", "HR", typeof(Pages.Hr.AttendanceModel)),
         new("leave-balances", "Leave balances", "HR", typeof(Pages.Hr.BalancesModel)),

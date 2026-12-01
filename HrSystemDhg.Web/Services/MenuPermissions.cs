@@ -13,6 +13,7 @@ public static class MenuPermissions
         ("meetings.mine", "My meetings & join room", "meetings"), ("meetings.manage", "Manage meetings", "meetings"), ("meetings.reports", "Meeting reports", "meetings"), ("meetings.recordings", "Saved recordings", "meetings"),
         ("fleet.trips", "Fleet trips", "fleet"), ("fleet.register", "Vehicle register", "fleet"), ("fleet.reports", "Fleet reports & expenses", "fleet"),
         ("assets.register", "Asset register", "assets"), ("assets.edit", "Register / edit assets", "assets"), ("assets.reports", "Asset reports", "assets"),
+        ("messages.send", "Send staff messages", "messages"),
         ("reports.hub", "Main reports", "reports")
     ];
     public static string? Report(string? source) => source?.ToLowerInvariant() switch

@@ -78,6 +78,7 @@ builder.Services.AddScoped<EmployeeDataReset>();
 builder.Services.AddScoped<PayrollService>();
 builder.Services.AddScoped<AttendanceService>();
 builder.Services.AddScoped<OperationsNotices>();
+builder.Services.AddScoped<StaffMessaging>();
 builder.Services.AddScoped<ModuleAccess>();
 builder.Services.AddScoped<PortalBranding>();
 builder.Services.AddHttpClient("whatsapp", client => client.Timeout = TimeSpan.FromSeconds(12))

@@ -2,7 +2,7 @@
 @model HrSystemDhg.Web.Pages.Admin.WhatsAppModel
 @{ ViewData["Title"] = "WhatsApp and staff messages"; }
 <div class="eyebrow">ADMINISTRATION / NOTIFICATIONS</div>
-<h1>WhatsApp &amp; staff messages</h1>
+<h1>WhatsApp &amp; staff messages</h1><p><a class="button" href="/Operations/Messages">Send to all employees, a department or a group</a></p>
 @if (TempData["WhatsAppMessage"] is string result) { <p class="notice" role="status">@result</p> }
 <form method="post" asp-page-handler="Send" class="card">
     <h2>Send a staff message</h2>

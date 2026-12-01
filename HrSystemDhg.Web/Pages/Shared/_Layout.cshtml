@@ -1,6 +1,7 @@
 @inject HrSystemDhg.Web.Data.HrDbContext OperationsDb
 @using Microsoft.EntityFrameworkCore
 @using HrSystemDhg.Web.Services
+@inject StaffMessaging StaffMessages
 @inject PortalBranding Branding
 @inject ModuleAccess ModulePermissions
 @{
@@ -36,6 +37,7 @@
         {
             @if(staff || User.IsInRole("Employee")){<a href="/Me/Profile">My workspace</a>}
             <a href="/Me/Agenda">My agenda</a>
+            @if (await StaffMessages.CanSendAsync()) { <a href="/Operations/Messages">Staff messages</a> }
         }
     </details>
     @if ((payrollAccess && Show("payroll")) || (isHr && Show("people")) || ((User.IsInRole("General Secretary")) && Show("leave")) || (staff && (Show("attendance") || Show("leave") || (Show("payroll") && (isHr || isManager || hrReports)))))

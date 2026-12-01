@@ -8,7 +8,7 @@ public sealed class ModuleAccess(HrDbContext db)
 {
     public static readonly (string Key, string Label)[] Modules =
     [
-        ("people", "Employee records"), ("attendance", "Attendance management"), ("leave", "Leave management"),
+        ("messages", "Staff messages"), ("people", "Employee records"), ("attendance", "Attendance management"), ("leave", "Leave management"),
         ("payroll", "Salary and payroll"), ("reports", "Reports and exports"), ("personal", "Employee self-service"),
         ("tasks", "Task manager"), ("meetings", "Meeting organizer"), ("fleet", "Vehicle fleet"), ("assets", "Asset management")
     ];
@@ -39,6 +39,7 @@ public sealed class ModuleAccess(HrDbContext db)
             (_, "/reports/index") => "reports",
             (_, "/me/profile" or "/me/payslip" or "/me/approvals" or "/me/agenda") => "personal",
             (_, "/files/download") => "documents",
+            (_, "/operations/messages") => "messages",
             (_, "/operations/tasks" or "/operations/taskreport") => "tasks",
             (_, "/operations/meetings" or "/operations/meetingroom" or "/operations/meetingreport" or "/operations/meetingrecordings" or "/operations/meetingdetails") => "meetings",
             (_, "/operations/fleet" or "/operations/fleettrips" or "/operations/fleetreport") => "fleet",

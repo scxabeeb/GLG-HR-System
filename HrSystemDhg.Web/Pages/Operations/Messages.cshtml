@@ -1,0 +1,28 @@
+@page
+@model HrSystemDhg.Web.Pages.Operations.MessagesModel
+@{ ViewData["Title"]="Staff messages"; }
+<div class="eyebrow">WORKSPACE / COMMUNICATIONS</div><h1>Staff messages</h1>
+<p>Send an employee inbox message to everyone, a department, one employee or a selected group.</p>
+@if(TempData["StaffMessageNotice"] is string notice){<p class="notice" role="status">@notice</p>}
+<form method="post" asp-page-handler="Send" class="card">
+<h2>Compose message</h2><div asp-validation-summary="All" role="alert"></div>
+<input type="hidden" asp-for="BatchId" />
+<div class="form-grid">
+<label>Audience<select asp-for="Audience" id="message-audience"><option value="individual">Individual employee</option><option value="group">Custom group</option><option value="department">Department</option><option value="all">All active employee accounts</option></select></label>
+<label id="message-department">Department<select asp-for="DepartmentId"><option value="">Select department</option>@foreach(var department in Model.Departments){<option value="@department.Id">@department.Name</option>}</select></label>
+</div>
+<fieldset id="message-people"><legend>Select employees</legend>
+<label>Find employee<input type="search" id="message-search" placeholder="Search name or employee ID" /></label>
+<p id="message-selection" aria-live="polite">Select one employee for Individual, or several for Custom group.</p>
+<div style="max-height:300px;overflow:auto;border:1px solid var(--border);padding:12px">
+@foreach(var employee in Model.Employees){<label class="inline message-person" data-search="@((employee.FullName+" "+employee.EmployeeNumber).ToLowerInvariant())"><input type="checkbox" name="EmployeeIds" value="@employee.Id" checked="@(Model.EmployeeIds.Contains(employee.Id))" /> @employee.FullName · @employee.EmployeeNumber</label>}
+</div></fieldset>
+<p id="message-all">All @Model.Employees.Count active employee accounts will receive this message. Department selection uses current employee assignments.</p>
+<label>Message<textarea asp-for="Message" maxlength="160" rows="3" required placeholder="Enter a short staff update"></textarea></label><p>Maximum 160 characters. Employee inbox delivery is always included.</p>
+@if(Model.WhatsAppReady){<label class="inline"><input asp-for="WhatsApp" /> Also send WhatsApp to employees with a registered number and matching opt-in</label>}else{<p>WhatsApp staff messaging is not configured. An administrator can configure the approved template under WhatsApp settings. Inbox messages are available now.</p>}
+<button type="submit">Send to selected audience</button>
+</form>
+<section class="card table-scroll"><h2>Sent messages</h2><p>Your latest 50 sends. Administrators can view all sends. WhatsApp queued does not mean delivered to the phone.</p><table><thead><tr><th>Sent (EAT)</th><th>Audience</th><th>Message</th><th>Inbox recipients</th><th>WhatsApp queued</th></tr></thead><tbody>
+@foreach(var batch in Model.Recent){<tr><td>@HrSystemDhg.Web.Services.OperationsPolicy.Local(batch.CreatedUtc).ToString("dd MMM yyyy HH:mm")</td><td>@batch.Audience</td><td>@batch.Message</td><td>@batch.RecipientCount</td><td>@batch.WhatsAppCount</td></tr>}
+</tbody></table></section>
+@section Scripts {<script src="~/js/staff-messages.js" asp-append-version="true"></script>}
