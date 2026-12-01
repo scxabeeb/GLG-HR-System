@@ -38,6 +38,7 @@ class Api {
   String? email;
   bool mustChange = false;
   bool isAdmin = false;
+  bool canOpenWorkspace = false;
   bool canReviewPayroll = false;
   bool canDelegatePayroll = false;
   VoidCallback? onUnauthorized;
@@ -62,6 +63,7 @@ class Api {
     email = data['email'] as String?;
     mustChange = data['mustChangePassword'] == true;
     isAdmin = data['isAdmin'] == true;
+    canOpenWorkspace = data['canOpenWorkspace'] == true || isAdmin;
     canReviewPayroll = data['canReviewPayroll'] == true;
     canDelegatePayroll = data['canDelegatePayroll'] == true;
   }
@@ -101,6 +103,7 @@ class Api {
     token = null;
     email = null;
     isAdmin = false;
+    canOpenWorkspace = false;
     canReviewPayroll = false;
     canDelegatePayroll = false;
     await _storage.delete(key: 'garowe-native-token');

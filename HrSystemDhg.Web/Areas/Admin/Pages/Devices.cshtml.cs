@@ -7,7 +7,7 @@ using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.EntityFrameworkCore;
 
 namespace HrSystemDhg.Web.Pages.Admin;
-[Authorize(Roles = "Admin")]
+[Authorize(Roles = "Admin,HR")]
 public class DevicesModel(HrDbContext db, IWebHostEnvironment env) : PageModel
 {
     [BindProperty(SupportsGet = true)] public string? Connection { get; set; }

@@ -66,7 +66,7 @@ public partial class HrDbContext(DbContextOptions<HrDbContext> options, IHttpCon
     private bool PayrollWorkspace => http?.HttpContext?.GetRouteValue("area")?.ToString() == "Management" &&
         http.HttpContext.GetRouteValue("page")?.ToString() == "/Payroll" &&
         (http.HttpContext.User.IsInRole("Finance") || http.HttpContext.User.IsInRole("General Secretary"));
-    public bool EmployeeOnly => http?.HttpContext?.User.IsInRole("Employee") == true && !IsStaff && !PayrollWorkspace &&
+    public bool EmployeeOnly => http?.HttpContext?.User.IsInRole("Employee") == true && !IsStaff && http?.HttpContext?.User.IsInRole("Finance") != true && !PayrollWorkspace &&
         !((http?.HttpContext?.GetRouteValue("area")?.ToString() == "Hr" && http.HttpContext.GetRouteValue("page")?.ToString() == "/Leave") &&
           http.HttpContext.User.IsInRole("General Secretary"));
     public bool IsStaff => http?.HttpContext?.User.IsInRole("Admin") == true || http?.HttpContext?.User.IsInRole("HR") == true || http?.HttpContext?.User.IsInRole("Management") == true;

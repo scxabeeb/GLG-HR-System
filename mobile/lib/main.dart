@@ -924,10 +924,10 @@ class _EmployeeShellState extends State<EmployeeShell> {
                 account('profile');
               },
             ),
-            if (widget.api.isAdmin)
+            if (widget.api.canOpenWorkspace || widget.api.isAdmin)
               ListTile(
                 leading: const Icon(Icons.admin_panel_settings_outlined),
-                title: const UiText('Administration'),
+                title: const UiText('Management workspace'),
                 onTap: () {
                   Navigator.pop(context);
                   Navigator.push(

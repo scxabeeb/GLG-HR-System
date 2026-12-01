@@ -1,7 +1,7 @@
 name: garowe_hr_mobile
 description: Native employee app for Garowe City Management System.
 publish_to: none
-version: 2.6.2+2012
+version: 2.6.3+2013
 
 environment:
   sdk: ^3.10.0

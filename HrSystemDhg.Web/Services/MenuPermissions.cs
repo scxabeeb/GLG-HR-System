@@ -13,6 +13,7 @@ public static class MenuPermissions
         ("meetings.mine", "My meetings & join room", "meetings"), ("meetings.manage", "Manage meetings", "meetings"), ("meetings.reports", "Meeting reports", "meetings"), ("meetings.recordings", "Saved recordings", "meetings"),
         ("fleet.trips", "Fleet trips", "fleet"), ("fleet.register", "Vehicle register", "fleet"), ("fleet.reports", "Fleet reports & expenses", "fleet"),
         ("assets.register", "Asset register", "assets"), ("assets.edit", "Register / edit assets", "assets"), ("assets.reports", "Asset reports", "assets"),
+        ("people.organization", "Branches, departments & sub-departments", "people"), ("attendance.devices", "Attendance device setup", "attendance"), ("attendance.rules", "Work & deduction rules", "attendance"), ("leave.policies", "Leave policies", "leave"),
         ("messages.send", "Send staff messages", "messages"),
         ("reports.hub", "Main reports", "reports")
     ];
@@ -46,6 +47,8 @@ public static class MenuPermissions
         if (path.StartsWith("/api/mobile/v1/")) return path.Split('/').Last() switch { "tasks" => "tasks.mine", "meetings" => "meetings.mine", "payroll" => "personal.payslips", "profile" or "avatar" or "attendance" => "personal.workspace", _ => null };
         return path switch
         {
+            "/admin/organization" or "/admin/orgedit" => "people.organization",
+            "/admin/devices" => "attendance.devices", "/admin/rules" => "attendance.rules", "/admin/leavetypes" => "leave.policies",
             "/hr/register" => "people.register",
             "/hr/employees" or "/hr/details" or "/hr/employment" or "/hr/onboarding" or "/hr/historyedit" or "/files/download" => "people.directory",
             "/hr/attendance" => "attendance.manage", "/hr/corrections" => "attendance.corrections",

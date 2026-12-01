@@ -1,4 +1,5 @@
 using System.Collections;
+using Microsoft.AspNetCore.Authorization;
 using System.ComponentModel;
 using System.ComponentModel.DataAnnotations;
 using System.Reflection;
@@ -61,10 +62,40 @@ public static class NativeAdminWorkspace
     public sealed record Request(Dictionary<string,JsonElement> Values);
     public static void Map(WebApplication app)
     {
-        var api=app.MapGroup("/api/mobile/v2/admin").RequireAuthorization(NativeMobileApi.Policy).RequireAuthorization(p=>p.RequireRole("Admin"));
-        api.MapGet("/catalog", ()=>Results.Ok(Workspaces.Select(w=>new {w.Key,w.Title,w.Group})));
+        var api=app.MapGroup("/api/mobile/v2/admin").RequireAuthorization(NativeMobileApi.Policy);
+        api.MapGet("/catalog", async(HttpContext ctx)=>{
+            var visible=new List<Workspace>();
+            foreach(var workspace in Workspaces)if(await Allowed(workspace,ctx))visible.Add(workspace);
+            return visible.Count==0?Results.StatusCode(403):Results.Ok(visible.Select(w=>new{w.Key,w.Title,w.Group}));
+        });
         api.MapPost("/{key}/load", (string key,Request input,HttpContext ctx)=>Execute(key,null,input,ctx));
         api.MapPost("/{key}/action/{action}", (string key,string action,Request input,HttpContext ctx)=>Execute(key,action,input,ctx));
+    }
+    public static async Task<bool> CanOpenAsync(HttpContext ctx) {
+        foreach(var workspace in Workspaces)if(await Allowed(workspace,ctx))return true;
+        return false;
+    }
+    static async Task<bool> Allowed(Workspace workspace,HttpContext ctx,Dictionary<string,string[]>? values=null) {
+        var metadata=workspace.Type.GetCustomAttributes<AuthorizeAttribute>(true).Cast<IAuthorizeData>().ToArray();
+        if(metadata.Length>0){
+            var policy=await AuthorizationPolicy.CombineAsync(ctx.RequestServices.GetRequiredService<IAuthorizationPolicyProvider>(),metadata);
+            if(policy==null||!(await ctx.RequestServices.GetRequiredService<IAuthorizationService>().AuthorizeAsync(ctx.User,null,policy)).Succeeded)return false;
+        }else if(!ctx.User.IsInRole("Admin")&&!ctx.User.IsInRole("Management"))return false;
+        if(workspace.Key=="staff-messages"&&!await ctx.RequestServices.GetRequiredService<StaffMessaging>().CanSendAsync())return false;
+        var report=values?.GetValueOrDefault("Report")?.FirstOrDefault()??(ctx.User.IsInRole("Finance")?"Payroll":"Employees");
+        if(workspace.Key=="reports"&&int.TryParse(values?.GetValueOrDefault("SavedViewId")?.FirstOrDefault(),out var savedId))
+            report=await ctx.RequestServices.GetRequiredService<HrDbContext>().SavedReportViews.Where(v=>v.Id==savedId&&v.IsActive).Select(v=>v.Source).SingleOrDefaultAsync()??report;
+        if(workspace.Key=="reports"&&ctx.User.IsInRole("Finance")&&!ctx.User.IsInRole("Admin")&&!ctx.User.IsInRole("HR")&&!ctx.User.IsInRole("Management")&&values!=null&&report is not ("Salary" or "Payroll" or "Deductions" or "Bank"))return false;
+        var permission=workspace.Key switch {
+            "employees" or "employee-details" or "onboarding" or "employment" or "employee-history"=>"people.directory", "register"=>"people.register",
+            "branches" or "departments" or "sub-departments"=>"people.organization", "devices"=>"attendance.devices", "rules"=>"attendance.rules", "leave-types"=>"leave.policies",
+            "attendance"=>"attendance.manage", "corrections"=>"attendance.corrections", "leave"=>"leave.requests", "leave-balances"=>"leave.balances",
+            "salary"=>"payroll.salary", "payroll"=>"payroll.manage", "assets"=>"assets.register", "asset-edit"=>"assets.edit",
+            "fleet"=>"fleet.register", "fleet-trips"=>"fleet.trips", "fleet-reports"=>"fleet.reports", "staff-messages"=>"messages.send",
+            "reports"=>MenuPermissions.Report(report),_=>null
+        };
+        var blocked=await ctx.RequestServices.GetRequiredService<ModuleAccess>().BlockedAsync();
+        return MenuPermissions.Allows(blocked,permission)&&(workspace.Key!="reports"||ModuleAccess.Allows(blocked,"reports"));
     }
     static async Task<object?> Invoke(PageModel model,MethodInfo method,Dictionary<string,string[]> values,HttpContext ctx)
     {
@@ -118,6 +149,8 @@ public static class NativeAdminWorkspace
         var values=new Dictionary<string,string[]>(StringComparer.OrdinalIgnoreCase);
         foreach(var (name,value) in input.Values) values[name]=value.ValueKind==JsonValueKind.Array?value.EnumerateArray().Select(v=>v.ToString()).ToArray():[value.ToString()];
         foreach(var pair in workspace.Defaults??[])values[pair.Key]=[pair.Value];
+        if(key=="reports"&&!values.ContainsKey("Report")&&ctx.User.IsInRole("Finance")&&!ctx.User.IsInRole("HR")&&!ctx.User.IsInRole("Admin")&&!ctx.User.IsInRole("Management"))values["Report"]=["Payroll"];
+        if(!await Allowed(workspace,ctx,values))return Results.Forbid();
         var model=(PageModel)ActivatorUtilities.CreateInstance(ctx.RequestServices,workspace.Type);
         model.PageContext=new PageContext{HttpContext=ctx,ActionDescriptor=new CompiledPageActionDescriptor{ViewEnginePath="/Native/"+workspace.Key,RelativePath="/Native/"+workspace.Key}};
         // Keep notices request-local; mobile actions do not create cookie TempData state.

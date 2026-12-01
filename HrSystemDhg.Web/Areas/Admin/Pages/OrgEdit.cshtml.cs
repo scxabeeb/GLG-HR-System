@@ -7,7 +7,7 @@ using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.EntityFrameworkCore;
 
 namespace HrSystemDhg.Web.Pages.Admin;
-[Authorize(Roles = "Admin")]
+[Authorize(Roles = "Admin,HR")]
 public class OrgEditModel(HrDbContext db) : PageModel
 {
     [BindProperty(SupportsGet = true)]

@@ -7,7 +7,7 @@ using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.EntityFrameworkCore;
 
 namespace HrSystemDhg.Web.Pages.Admin;
-[Authorize(Roles = "Admin")]
+[Authorize(Roles = "Admin,HR")]
 public class OrganizationModel(HrDbContext db) : PageModel
 {
     public List<Branch> Branches = [];

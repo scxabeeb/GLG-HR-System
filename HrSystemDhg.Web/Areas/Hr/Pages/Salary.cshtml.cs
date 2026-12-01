@@ -7,7 +7,7 @@ using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.EntityFrameworkCore;
 
 namespace HrSystemDhg.Web.Pages.Hr;
-[Authorize(Roles = "HR,Admin")]
+[Authorize(Roles = "HR,Admin,Finance")]
 public class SalaryModel(HrDbContext db) : PageModel
 {
     public List<Employee> Employees = [];

@@ -54,7 +54,7 @@
                     <a href="/Hr/Employees" data-route-prefix="/Hr/Details /Hr/Employment /Hr/Onboarding /Hr/HistoryEdit">Employee directory</a>
                     <a href="/Hr/Register">Register employee</a>
                     @if (hrReports) { <a href="/Reports?report=Employees">Employee reports</a> }
-                    @if (isAdmin) { <a href="/Admin/Organization" data-route-prefix="/Admin/OrgEdit">Organization structure</a> }
+                    @if (isHr) { <a href="/Admin/Organization" data-route-prefix="/Admin/OrgEdit">Organization structure</a> }
                 </details>
             }
             @if (staff && Show("attendance"))
@@ -64,7 +64,7 @@
                     <a href="/Hr/Attendance">Attendance &amp; imports</a>
                     <a href="/Hr/Corrections">Corrections</a>
                     @if (hrReports) { <a href="/Reports?report=Attendance">Attendance reports</a> }
-                    @if (isAdmin) { <a href="/Admin/Devices">Attendance devices</a> }
+                    @if (isHr) { <a href="/Admin/Devices">Attendance devices</a> }
                 </details>
             }
             @if ((staff || User.IsInRole("General Secretary")) && Show("leave"))
@@ -74,15 +74,15 @@
                     <a href="/Hr/Leave">Leave requests</a>
                     @if (isHr) { <a href="/Hr/Balances">Leave balances</a> }
                     @if (hrReports) { <a href="/Reports?report=Leave">Leave reports</a> }
-                    @if (isAdmin) { <a href="/Admin/LeaveTypes">Leave policies</a> }
+                    @if (isHr) { <a href="/Admin/LeaveTypes">Leave policies</a> }
                 </details>
             }
-            @if (isHr && Show("payroll"))
+            @if ((isHr || User.IsInRole("Finance")) && Show("payroll"))
             {
                 <details class="nav-subgroup" data-menu="salary">
                     <summary>Salary</summary>
                     <a href="/Hr/Salary">Salary registration</a>
-                    @if (hrReports) { <a href="/Reports?report=Salary">Salary reports</a> }
+                    @if (hrReports || (User.IsInRole("Finance") && Show("reports"))) { <a href="/Reports?report=Salary">Salary reports</a> }
                 </details>
             }
             @if (payrollAccess && Show("payroll"))
@@ -90,8 +90,8 @@
                 <details class="nav-subgroup" data-menu="finance">
                     <summary>Payroll</summary>
                     @if (payrollAccess) { <a href="/Management/Payroll">Manage payroll</a> }
-                    @if (hrReports) { <a href="/Reports?report=Payroll">Payroll reports</a> }
-                    @if (isAdmin) { <a href="/Admin/Rules">Attendance &amp; payroll rules</a> }
+                    @if (hrReports || (User.IsInRole("Finance") && Show("reports"))) { <a href="/Reports?report=Payroll">Payroll reports</a> }
+                    @if (isHr) { <a href="/Admin/Rules">Attendance &amp; payroll rules</a> }
                 </details>
             }
         </details>

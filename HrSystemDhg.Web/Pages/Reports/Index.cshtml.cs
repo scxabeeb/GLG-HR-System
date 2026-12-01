@@ -7,7 +7,7 @@ using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.EntityFrameworkCore;
 
 namespace HrSystemDhg.Web.Pages.Reports;
-[Authorize(Roles = "HR,Management,Admin")]
+[Authorize(Roles = "HR,Management,Admin,Finance")]
 public class IndexModel(HrDbContext db,LeaveService leaves,PortalBranding branding) : PageModel
 {
     [BindProperty(SupportsGet = true)]
@@ -43,7 +43,7 @@ public class IndexModel(HrDbContext db,LeaveService leaves,PortalBranding brandi
     private SavedReportView? savedView;
     public bool IsPayrollReport => Report is "Payroll" or "Deductions" or "Bank";
     public bool UsesDates => Report is "Hires" or "Attendance" or "Salary" or "Leave" or "Balances";
-    public bool CanViewSalary => User.IsInRole("HR") || User.IsInRole("Admin");
+    public bool CanViewSalary => User.IsInRole("HR") || User.IsInRole("Admin") || User.IsInRole("Finance");
     public bool CanPublish => User.IsInRole("Management") || User.IsInRole("Admin");
     public List<Employee> Employees { get; private set; } = [];
     public List<string> Statuses { get; private set; } = [];
@@ -69,6 +69,8 @@ public class IndexModel(HrDbContext db,LeaveService leaves,PortalBranding brandi
                 BranchId = savedView.BranchId; DepartmentId = savedView.DepartmentId; Status = savedView.Status;
             }
         }
+        if(User.IsInRole("Finance")&&!User.IsInRole("Admin")&&!User.IsInRole("HR")&&!User.IsInRole("Management")&&Report is not ("Salary" or "Payroll" or "Deductions" or "Bank"))return Forbid();
+        if(!MenuPermissions.Allows(await new ModuleAccess(db).BlockedAsync(),MenuPermissions.Report(Report)))return Forbid();
         Branches = await db.Branchs.ToListAsync();
         Departments = await db.Departments.ToListAsync();
         SubDepartments = await db.SubDepartments.ToListAsync();

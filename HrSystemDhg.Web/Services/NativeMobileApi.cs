@@ -49,7 +49,7 @@ public static class NativeMobileApi
         auth.MapGet("/me", async (HttpContext ctx, UserManager<ApplicationUser> users, ModuleAccess access) =>
         {
             var user = await users.GetUserAsync(ctx.User);
-            return user == null ? Results.Unauthorized() : Results.Ok(new { user.Email, user.MustChangePassword, IsAdmin = ctx.User.IsInRole("Admin"), CanDelegatePayroll=ctx.User.IsInRole("Mayor"), CanReviewPayroll = new[]{"Admin","HR","Finance","General Secretary","Mayor","Deputy Mayor"}.Any(ctx.User.IsInRole) && MenuPermissions.Allows(await access.BlockedAsync(),"payroll.manage") });
+            return user == null ? Results.Unauthorized() : Results.Ok(new { user.Email, user.MustChangePassword, IsAdmin = ctx.User.IsInRole("Admin"), CanOpenWorkspace=await NativeAdminWorkspace.CanOpenAsync(ctx), CanDelegatePayroll=ctx.User.IsInRole("Mayor"), CanReviewPayroll = new[]{"Admin","HR","Finance","General Secretary","Mayor","Deputy Mayor"}.Any(ctx.User.IsInRole) && MenuPermissions.Allows(await access.BlockedAsync(),"payroll.manage") });
         }).RequireAuthorization(Policy);
 
         var api = app.MapGroup("/api/mobile/v2").RequireAuthorization(Policy);
