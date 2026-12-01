@@ -32,6 +32,8 @@ public class TasksModel(HrDbContext db, OperationsNotices notices, ModuleAccess 
     public string PersonName(string id) => People.GetValueOrDefault(id, "Account unavailable");
 
     [BindProperty(SupportsGet = true)] public string? Kind { get; set; }
+    [BindProperty(SupportsGet = true)] public DateTime? DueFrom {get;set;}
+    [BindProperty(SupportsGet = true)] public DateTime? DueTo {get;set;}
     [BindProperty(SupportsGet = true)] public string? Search { get; set; }
     [BindProperty(SupportsGet = true)] public TaskPriority? PriorityFilter { get; set; }
     [BindProperty(SupportsGet = true)] public TaskProgress? Filter { get; set; }
@@ -75,6 +77,8 @@ public class TasksModel(HrDbContext db, OperationsNotices notices, ModuleAccess 
                 || db.Users.Any(u => u.Id == t.AssigneeId && ((u.Email != null && u.Email.Contains(term))
                     || db.Employees.Any(e => e.Id == u.EmployeeId && e.FullName.Contains(term)))));
         }
+        if(DueFrom.HasValue)query=query.Where(t=>t.DueDate>=DueFrom.Value.Date);
+        if(DueTo.HasValue && DueTo.Value.Year<9999)query=query.Where(t=>t.DueDate<DueTo.Value.Date.AddDays(1));
         if (Filter.HasValue) query = query.Where(t => t.Status == Filter.Value);
         Items = await query.AsNoTracking().Include(t => t.Team).OrderBy(t => t.Status >= TaskProgress.Done).ThenByDescending(t => t.Priority)
             .ThenBy(t => t.DueDate == null).ThenBy(t => t.DueDate).ThenByDescending(t => t.Id).ToListAsync();
@@ -86,7 +90,7 @@ public class TasksModel(HrDbContext db, OperationsNotices notices, ModuleAccess 
             VisibleSourceMeetings = meetings.ToHashSet();
         }
         var shownTeams = Items.Where(t => t.TeamId.HasValue).Select(t => t.TeamId!.Value).Distinct().ToArray();
-        if (!Filter.HasValue && !PriorityFilter.HasValue && Kind != "individual")
+        if (!DueFrom.HasValue && !DueTo.HasValue && !Filter.HasValue && !PriorityFilter.HasValue && Kind != "individual")
         {
             var teams = db.WorkTaskTeams.AsNoTracking().Where(t => !shownTeams.Contains(t.Id));
             teams = View switch
@@ -306,7 +310,7 @@ public class TasksModel(HrDbContext db, OperationsNotices notices, ModuleAccess 
         var task = await OperationsPolicy.Tasks(db, Actor).SingleOrDefaultAsync(t => t.Id == id);
         if (task == null) return NotFound();
         if (task.OwnerId != Actor && (status == TaskProgress.Cancelled || task.Status == TaskProgress.Cancelled)) return Forbid();
-        if (task.Status == progress) return RedirectToPage(new { View, Filter, Kind, Search, PriorityFilter, Focus });
+        if (task.Status == progress) return RedirectToPage(new { View, Filter, Kind, Search, PriorityFilter, DueFrom, DueTo, Focus });
         db.TaskActivities.Add(new()
         {
             TaskId = task.Id, ActorId = Actor, Action = "Status changed",
@@ -319,7 +323,7 @@ public class TasksModel(HrDbContext db, OperationsNotices notices, ModuleAccess 
         db.AuditLogs.Add(new() { Actor = Actor, Action = $"Task {id}: {status}" });
         await db.SaveChangesAsync();
         if (Focus.HasValue) TempData["OperationsNotice"] = "Task status updated.";
-        return RedirectToPage(new { View, Filter, Kind, Search, PriorityFilter, Focus });
+        return RedirectToPage(new { View, Filter, Kind, Search, PriorityFilter, DueFrom, DueTo, Focus });
     }
 
     private const string CsvColumns = "Title,Description,DueDate,Priority,AssigneeIds,DivideWork";

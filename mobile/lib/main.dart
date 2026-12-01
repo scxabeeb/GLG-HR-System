@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import 'api.dart';
+import 'record_history.dart';
 import 'work_widgets.dart';
 import 'workflow_tracking.dart';
 import 'meeting_room.dart';
@@ -1474,30 +1475,8 @@ class TasksScreen extends StatelessWidget {
   const TasksScreen({super.key, required this.api});
   final Api api;
   @override
-  Widget build(BuildContext context) => DataView(
-    load: () => api.get('/api/mobile/v2/tasks'),
-    builder: (data, reload) => Column(
-      children: [
-        ManagementActions(api: api, module: 'tasks', refresh: reload),
-        Expanded(
-          child: WorkList(
-            items: List<Map<String, dynamic>>.from(data as List),
-            isMeeting: false,
-            onOpen: (item) async {
-              await Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder: (_) => TaskScreen(api: api, task: item),
-                ),
-              );
-              reload();
-            },
-            reload: reload,
-          ),
-        ),
-      ],
-    ),
-  );
+  Widget build(BuildContext context) =>
+      RecordHistory(api: api, section: 'tasks');
 }
 
 Widget statusPill(String value) {
@@ -1816,30 +1795,8 @@ class MeetingsScreen extends StatelessWidget {
   const MeetingsScreen({super.key, required this.api});
   final Api api;
   @override
-  Widget build(BuildContext context) => DataView(
-    load: () => api.get('/api/mobile/v2/meetings'),
-    builder: (data, reload) => Column(
-      children: [
-        ManagementActions(api: api, module: 'meetings', refresh: reload),
-        Expanded(
-          child: WorkList(
-            items: List<Map<String, dynamic>>.from(data as List),
-            isMeeting: true,
-            reload: reload,
-            onOpen: (meeting) async {
-              await Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder: (_) => MeetingScreen(api: api, id: meeting['id']),
-                ),
-              );
-              reload();
-            },
-          ),
-        ),
-      ],
-    ),
-  );
+  Widget build(BuildContext context) =>
+      RecordHistory(api: api, section: 'meetings');
 }
 
 class MeetingScreen extends StatelessWidget {
@@ -2132,72 +2089,16 @@ class AttendanceScreen extends StatelessWidget {
   const AttendanceScreen({super.key, required this.api});
   final Api api;
   @override
-  Widget build(BuildContext context) => DataView(
-    load: () => api.get('/api/mobile/v1/attendance'),
-    builder: (data, reload) => contentList([
-      UiText('My attendance', style: Theme.of(context).textTheme.titleLarge),
-      if ((data['items'] as List).isEmpty)
-        UiText.raw(data['message'] ?? 'No attendance records yet.'),
-      for (final item in data['items'])
-        Card(
-          child: ListTile(
-            leading: const Icon(Icons.event_available_outlined, color: blue),
-            title: UiText.raw(item['title']),
-            subtitle: UiText('${item['subtitle']}\n${item['details']}'),
-          ),
-        ),
-    ], refresh: () async => reload()),
-  );
+  Widget build(BuildContext context) =>
+      RecordHistory(api: api, section: 'attendance');
 }
 
 class PayrollScreen extends StatelessWidget {
   const PayrollScreen({super.key, required this.api});
   final Api api;
   @override
-  Widget build(BuildContext context) => DataView(
-    load: () => api.get('/api/mobile/v2/payroll'),
-    builder: (data, reload) => contentList([
-      OutlinedButton.icon(
-        icon: const Icon(Icons.route_outlined),
-        label: const UiText('My leave & payroll status'),
-        onPressed: () => Navigator.push(
-          context,
-          MaterialPageRoute(builder: (_) => WorkflowTrackingScreen(api: api)),
-        ),
-      ),
-      if (api.canReviewPayroll || api.isAdmin)
-        FilledButton.icon(
-          icon: const Icon(Icons.fact_check_outlined),
-          label: const UiText('Payroll approvals'),
-          onPressed: () => Navigator.push(
-            context,
-            MaterialPageRoute(builder: (_) => PayrollReviewScreen(api: api)),
-          ),
-        ),
-      UiText(
-        'My published payslips',
-        style: Theme.of(context).textTheme.titleLarge,
-      ),
-      if ((data as List).isEmpty) const UiText('No published payslips yet.'),
-      for (final pay in data)
-        Card(
-          child: ListTile(
-            leading: const Icon(Icons.receipt_long_outlined, color: blue),
-            title: UiText('${date(pay['from'])} – ${date(pay['to'])}'),
-            subtitle: UiText(
-              'Net pay · ${pay['currency']} ${money(pay['net'])}',
-            ),
-            trailing: const Icon(Icons.chevron_right),
-            onTap: () => Navigator.push(
-              context,
-              MaterialPageRoute(
-                builder: (_) => PayslipScreen(api: api, id: pay['id']),
-              ),
-            ),
-          ),
-        ),
-    ], refresh: () async => reload()),
-  );
+  Widget build(BuildContext context) =>
+      RecordHistory(api: api, section: 'payroll');
 }
 
 class PayslipScreen extends StatelessWidget {

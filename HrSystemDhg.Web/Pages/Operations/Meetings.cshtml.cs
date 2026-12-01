@@ -13,6 +13,10 @@ public class MeetingsModel(HrDbContext db, RoomLinks links, OperationsNotices no
     public bool CanOrganize => db.IsStaff;
     [BindProperty(SupportsGet = true)] public string? Mode { get; set; }
     [BindProperty(SupportsGet = true)] public string? Period { get; set; }
+    [BindProperty(SupportsGet=true)] public string? Search {get;set;}
+    [BindProperty(SupportsGet=true)] public string? Status {get;set;}
+    [BindProperty(SupportsGet=true)] public DateTime? StartsFrom {get;set;}
+    [BindProperty(SupportsGet=true)] public DateTime? StartsTo {get;set;}
     public bool Managing => CanOrganize && Mode == "manage";
     public List<WorkMeeting> Items { get; private set; } = [];
     public record Invitee(string Id,string Name,string Email,string EmployeeNumber);
@@ -43,6 +47,11 @@ public class MeetingsModel(HrDbContext db, RoomLinks links, OperationsNotices no
         Period = Period is "upcoming" or "past" ? Period : null;
         if (Period == "upcoming") query = query.Where(m => !m.Cancelled && m.EndedUtc == null && m.EndsUtc > now);
         if (Period == "past") query = query.Where(m => m.Cancelled || m.EndedUtc != null || m.EndsUtc <= now);
+        Search=Search?.Trim();if(Search?.Length>120)Search=Search[..120];
+        if(!string.IsNullOrEmpty(Search))query=query.Where(m=>m.Title.Contains(Search)||m.Agenda.Contains(Search)||(m.Location!=null&&m.Location.Contains(Search)));
+        if(StartsFrom.HasValue&&StartsFrom.Value.Year>=1900){var start=OperationsPolicy.ToUtc(StartsFrom.Value.Date);query=query.Where(m=>m.StartsUtc>=start);}
+        if(StartsTo.HasValue&&StartsTo.Value.Year<9999){var end=OperationsPolicy.ToUtc(StartsTo.Value.Date.AddDays(1));query=query.Where(m=>m.StartsUtc<end);}
+        query=Status switch {"Upcoming"=>query.Where(m=>!m.Cancelled&&m.EndedUtc==null&&m.StartsUtc>now),"In progress"=>query.Where(m=>!m.Cancelled&&m.EndedUtc==null&&m.StartsUtc<=now&&m.EndsUtc>now),"Ended"=>query.Where(m=>!m.Cancelled&&(m.EndedUtc!=null||m.EndsUtc<=now)),"Cancelled"=>query.Where(m=>m.Cancelled),_=>query};
         Items = await query.AsNoTracking().Include(m => m.Participants)
             .OrderBy(m => m.Cancelled || m.EndedUtc != null || m.EndsUtc < now).ThenBy(m => m.EndsUtc < now ? DateTime.MaxValue : m.StartsUtc)
             .ThenByDescending(m => m.StartsUtc).ToListAsync();

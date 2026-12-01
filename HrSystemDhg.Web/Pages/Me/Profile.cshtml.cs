@@ -24,6 +24,9 @@ public class ProfileModel(HrDbContext db, LeaveService leaves, DocumentService d
     [BindProperty(SupportsGet = true)]
     public string Month { get; set; } = HrSystemDhg.Web.Services.BusinessClock.Today.ToString("yyyy-MM");
 
+    [BindProperty(SupportsGet=true)] public string? AttendanceStatus {get;set;}
+    [BindProperty(SupportsGet=true)] public int? PayYear {get;set;}
+    [BindProperty(SupportsGet=true)] public string? PayStatus {get;set;}
     [BindProperty]
     public int LeaveTypeId { get; set; }
 
@@ -63,8 +66,9 @@ public class ProfileModel(HrDbContext db, LeaveService leaves, DocumentService d
         Salary = await db.SalaryVersions.Where(x => x.EmployeeId == id && !x.IsDraft && x.EffectiveFrom <= HrSystemDhg.Web.Services.BusinessClock.Today && (x.EffectiveTo == null || x.EffectiveTo >= HrSystemDhg.Web.Services.BusinessClock.Today)).OrderByDescending(x => x.EffectiveFrom).FirstOrDefaultAsync();
         foreach (var t in Types)
             Balances[t.Name] = await leaves.RemainingAsync(id!.Value, t.Id, HrSystemDhg.Web.Services.BusinessClock.Today.Year);
-        if (!DateTime.TryParse(Month + "-01", out var month))
+        if (!DateTime.TryParseExact(Month + "-01", "yyyy-MM-dd",System.Globalization.CultureInfo.InvariantCulture,System.Globalization.DateTimeStyles.None,out var month)||month.Year<1900||month.Year>=9999)
             month = new(HrSystemDhg.Web.Services.BusinessClock.Today.Year, HrSystemDhg.Web.Services.BusinessClock.Today.Month, 1);
+        if(month.Year is <1900 or >=9999)month=new(BusinessClock.Today.Year,BusinessClock.Today.Month,1);
         var to = month.AddMonths(1);
         var days = await db.AttendanceDays.Where(x => x.EmployeeId == id && x.Date >= month && x.Date < to).ToDictionaryAsync(x => x.Date);
         for (var d = month; d < to; d = d.AddDays(1))
@@ -78,8 +82,12 @@ public class ProfileModel(HrDbContext db, LeaveService leaves, DocumentService d
             }
         }
 
+        if(!string.IsNullOrEmpty(AttendanceStatus))Attendance=Attendance.Where(d=>d.Status==AttendanceStatus).ToList();
         Punches = await db.ZkPunchs.Where(x => x.Pin == Employee.ZkPin && x.PunchTime >= month && x.PunchTime < to).OrderBy(x => x.PunchTime).ToListAsync();
-        Pay = await db.PayrollLines.Where(x => x.EmployeeId == id && db.Payslips.Any(s => s.PayrollLineId == x.Id && s.IsPublished)).ToListAsync();
+        var payQuery=from line in db.PayrollLines join period in db.PayrollPeriods on line.PayrollPeriodId equals period.Id where line.EmployeeId==id&&db.Payslips.Any(s=>s.PayrollLineId==line.Id&&s.IsPublished) select new{Line=line,period.From,period.Status};
+        if(PayYear.HasValue)payQuery=payQuery.Where(p=>p.From.Year==PayYear);
+        if(!string.IsNullOrEmpty(PayStatus))payQuery=payQuery.Where(p=>p.Status==PayStatus);
+        Pay=await payQuery.OrderByDescending(p=>p.From).ThenByDescending(p=>p.Line.Id).Select(p=>p.Line).ToListAsync();
         Periods = await db.PayrollPeriods.ToDictionaryAsync(x => x.Id, x => x.From.ToString("MMM yyyy"));
         Corrections = await db.CorrectionRequests.Where(x => x.EmployeeId == id).ToListAsync();
     }

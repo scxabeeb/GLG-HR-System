@@ -23,6 +23,13 @@
     <a class="button @(Model.Period == "past" ? "" : "secondary")" asp-page="./Meetings" asp-route-mode="@Model.Mode" asp-route-period="past">Past &amp; cancelled</a>
     <a class="button @(Model.Period == null ? "" : "secondary")" asp-page="./Meetings" asp-route-mode="@Model.Mode">All meetings</a>
 </div>
+<form method="get" class="card inline history-filters">
+<input type="hidden" asp-for="Mode"/><input type="hidden" asp-for="Period"/>
+<label>Search<input asp-for="Search" type="search" maxlength="120" placeholder="Meeting, agenda or venue"/></label>
+<label>Status<select asp-for="Status"><option value="">All statuses</option><option>Upcoming</option><option>In progress</option><option>Ended</option><option>Cancelled</option></select></label>
+<label>Starts from<input asp-for="StartsFrom" type="date"/></label><label>Starts to<input asp-for="StartsTo" type="date"/></label>
+<button>Apply filters</button><a asp-page="./Meetings" asp-route-mode="@Model.Mode">Clear filters</a>
+</form>
 <div class="card meeting-list workspace-list" data-registration-list="meetings" data-list-items=":scope > .meeting-entry">
     <header class="workspace-list-heading"><h2>@(Model.Managing ? "Meetings you organize" : "Your meetings")</h2><small>@Model.Items.Count matching meetings</small></header>
     @if (Model.Items.Count == 0) { <p>No meetings match this view.</p> }

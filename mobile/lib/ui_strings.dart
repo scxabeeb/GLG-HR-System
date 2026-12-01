@@ -1,5 +1,16 @@
 // Shared interface vocabulary. Business records and entered values are not translated.
 const somaliStrings = <String, String>{
+  "Date range": "Muddada taariikhda",
+  "Rows per page": "Diiwaannada bog kasta",
+  "Dates use East Africa Time.":
+      "Taariikhuhu waxay raacaan waqtiga Bariga Afrika.",
+  "Dates filter task due dates. Undated tasks appear when no dates are selected.":
+      "Taariikhuhu waxay shaandheeyaan muddada hawsha. Hawlaha aan taariikhda lahayn waxay muuqdaan marka taariikh aan la dooran.",
+  "Dates use meeting start time in East Africa Time.":
+      "Taariikhuhu waxay raacaan waqtiga bilowga shirka ee Bariga Afrika.",
+  "Dates include payroll periods overlapping the selected range.":
+      "Taariikhuhu waxay ku daraan mushaharrada ku jira muddada la doortay.",
+
   "Comments & activity": "Faallooyinka iyo dhaqdhaqaaqa",
   "Comments & updates": "Faallooyinka iyo warbixinnada",
   "Post comment": "Dir faallo",

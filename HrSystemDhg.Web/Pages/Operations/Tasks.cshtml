@@ -57,9 +57,11 @@ else
         <label>Task type<select asp-for="Kind"><option value="">All types</option><option value="individual">Individual</option><option value="team">Team</option></select></label>
         <label>Status<select asp-for="Filter" asp-items="Html.GetEnumSelectList<TaskProgress>()"><option value="">All statuses</option></select></label>
         <label>Priority<select asp-for="PriorityFilter" asp-items="Html.GetEnumSelectList<TaskPriority>()"><option value="">All priorities</option></select></label>
+        <label>Due from<input asp-for="DueFrom" type="date" /></label><label>Due to<input asp-for="DueTo" type="date" /></label>
         <button>Apply filters</button>
         <a asp-page="./Tasks" asp-route-view="@Model.View">Clear</a>
     </form>
+    <p class="muted">Date filters use task due dates. Clear the dates to include undated tasks.</p>
     @if (Model.Items.Count == 0 && Model.EmptyTeams.Count == 0) { <p>No tasks in this view.</p> }
     @{
         var individualTasks = Model.Items.Where(t => t.Team == null).ToList();

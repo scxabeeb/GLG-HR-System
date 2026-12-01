@@ -94,12 +94,15 @@
 </div>
 <div class="card">
 <h2 id="attendance">Attendance calendar</h2>
-<form method="get" class="inline">
+<form method="get" action="/Me/Profile#attendance" class="inline history-filters">
 <label>Month<input asp-for="Month" type="month"/>
 </label>
-<button>View</button>
+<label>Status<select asp-for="AttendanceStatus"><option value="">All statuses</option><option>Present</option><option>Absent</option><option>Incomplete punch</option><option>Short hours</option><option>Late</option><option>On leave (partial)</option><option>Holiday</option><option>Weekend</option><option>On leave</option><option>No summary</option></select></label>
+<input type="hidden" asp-for="PayYear"/><input type="hidden" asp-for="PayStatus"/>
+<button>Apply filters</button><a href="/Me/Profile#attendance">Clear filters</a>
 </form>
-<div class="calendar">@foreach(var d in Model.Attendance){<div class="calendar-day">
+@if(Model.Attendance.Count==0){<p role="status">No attendance days match these filters.</p>}
+<div class="calendar" data-registration-list="my-attendance" data-list-items=":scope > .calendar-day">@foreach(var d in Model.Attendance){<div class="calendar-day">
 <strong>@d.Date.ToString("ddd dd")</strong>
 <span class="badge">@d.Status</span>
 <small>Time in @(d.FirstIn?.ToString("hh:mm tt") ?? "—") · Time out @(d.LastOut?.ToString("hh:mm tt") ?? "—") · EAT</small>
@@ -109,7 +112,13 @@
 <summary>Raw punches</summary>@foreach(var punch in Model.Punches){<p>@punch.PunchTime.ToString("dd MMM yyyy HH:mm:ss") · device @punch.DeviceId</p>}</details>
 </div>
 <div class="card" data-registration-list="personal-payslips" data-list-items=":scope > p">
-<h2 id="payroll">Published payslips</h2>@foreach(var l in Model.Pay){<p>
+<h2 id="payroll">Published payslips</h2>
+<form method="get" action="/Me/Profile#payroll" class="inline history-filters"><input type="hidden" asp-for="Month"/><input type="hidden" asp-for="AttendanceStatus"/>
+<label>Year<input asp-for="PayYear" type="number" min="1900" max="9998" placeholder="All years"/></label>
+<label>Status<select asp-for="PayStatus"><option value="">All statuses</option><option value="Locked">Approved</option><option value="Paid">Paid</option></select></label>
+<button>Apply filters</button><a href="/Me/Profile#payroll">Clear filters</a></form>
+@if(Model.Pay.Count==0){<div role="status">No published payslips match these filters.</div>}
+@foreach(var l in Model.Pay){<p>
 <a href="/Me/Payslip?id=@l.Id">@Model.Periods.GetValueOrDefault(l.PayrollPeriodId) · @l.Currency @l.Net.ToString("N2") · revision @l.Revision</a>
 </p>}</div>
 <div class="card" data-registration-list="personal-corrections" data-list-items=":scope > p">

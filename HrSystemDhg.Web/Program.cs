@@ -242,6 +242,7 @@ NativeMobileApi.Map(app);
 NativeOperationsManagement.Map(app);
 NativePayrollTracking.Map(app);
 NativeAdminWorkspace.Map(app);
+PersonalHistory.Map(app);
 AutomationApi.Map(app);
 foreach (var path in new[] { "/iclock/cdata", "/iclock/cdata.aspx" })
 {
