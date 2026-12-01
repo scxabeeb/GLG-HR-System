@@ -9,7 +9,7 @@ class WorkflowTrackingScreen extends StatelessWidget {
   final Api api;
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const UiText('My requests & approvals')),
+    appBar: AppBar(title: const UiText('Requests & approvals')),
     body: DataView(
       load: () => api.get('/api/mobile/v2/workflow'),
       builder: (data, reload) {
@@ -17,11 +17,11 @@ class WorkflowTrackingScreen extends StatelessWidget {
         final leave = summary['leave'] as List? ?? [];
         final payroll = summary['payroll'] as List? ?? [];
         return contentList([
-          const UiText(
-            'Follow your leave and payroll through each approval stage. Unpublished salary amounts remain private.',
+          UiText(
+            summary['organization'] == true
+                ? 'Leave and payroll progress across your authorized branches. No employee profile is required.'
+                : 'Follow your leave and payroll through each approval stage. Unpublished salary amounts remain private.',
           ),
-          if (summary['linked'] == false)
-            const UiText('Ask HR to link your employee profile.'),
           const WorkSectionHeading(
             'Leave requests',
             icon: Icons.beach_access_outlined,

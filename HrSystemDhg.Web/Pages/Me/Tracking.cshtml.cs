@@ -6,5 +6,5 @@ namespace HrSystemDhg.Web.Pages.Me;
 public class TrackingModel(HrDbContext db,ModuleAccess access):PageModel
 {
     public EmployeeTracking.Summary Items {get;private set;}=new([],[],false);
-    public async Task<IActionResult> OnGetAsync(){if(!ModuleAccess.Allows(await access.BlockedAsync(),"personal"))return Forbid();Response.Headers.CacheControl="no-store";Items=await EmployeeTracking.ReadAsync(db);return Page();}
+    public async Task<IActionResult> OnGetAsync(){Response.Headers.CacheControl="no-store";Items=await EmployeeTracking.ReadAsync(db,access);return Items.CanRead?Page():Forbid();}
 }

@@ -38,8 +38,9 @@
         @if (Show("personal"))
         {
             @if(staff || User.IsInRole("Employee")){<a href="/Me/Profile">My workspace</a>}
-            <a href="/Me/Agenda">My agenda</a><a href="/Me/Tracking">My requests &amp; approvals</a>
+            <a href="/Me/Agenda">My agenda</a>
         }
+        @if (Show("personal") || (staff && (Show("leave.requests") || Show("payroll.manage"))) || (User.IsInRole("Finance") && Show("payroll.manage"))) { <a href="/Me/Tracking">@(staff || User.IsInRole("Finance") ? "Requests & approvals" : "My requests & approvals")</a> }
         @if (await StaffMessages.CanSendAsync()) { <a href="/Operations/Messages">Staff messages</a> }
     </details>
     @if ((payrollAccess && Show("payroll")) || (isHr && Show("people")) || ((User.IsInRole("General Secretary")) && Show("leave")) || (staff && (Show("attendance") || Show("leave") || (Show("payroll") && (isHr || isManager || hrReports)))))

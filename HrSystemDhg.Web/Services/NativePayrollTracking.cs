@@ -7,7 +7,7 @@ public static class NativePayrollTracking
     public sealed record Decision(string Action,string? Reason);
     public static void Map(WebApplication app){
         var api=app.MapGroup("/api/mobile/v2").RequireAuthorization(NativeMobileApi.Policy);
-        api.MapGet("/workflow",async(HrDbContext db,ModuleAccess access)=>!ModuleAccess.Allows(await access.BlockedAsync(),"personal")?Results.StatusCode(403):Results.Ok(await EmployeeTracking.ReadAsync(db)));
+        api.MapGet("/workflow",async(HrDbContext db,ModuleAccess access)=>{var result=await EmployeeTracking.ReadAsync(db,access);return result.CanRead?Results.Ok(result):Results.StatusCode(403);});
         api.MapGet("/payroll-review",async(HttpContext ctx,HrDbContext db,ModuleAccess access)=>{
             if(!await Allowed(ctx,access))return Results.StatusCode(403);
             var delegated=await PayrollDelegation.CanApproveAsync(db);

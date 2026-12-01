@@ -23,7 +23,7 @@ const fs=require('fs');
  }
  await page.setViewportSize({width:390,height:1000});
  await page.goto(base+'/Hr/Register');if(await page.locator('input[name=Email]').getAttribute('required')!==null)throw Error('Email still required');if(await page.locator('input[name=Phone]').inputValue()!=='+252')throw Error('Phone prefix missing');
- await page.goto(base+'/Me/Tracking');if(!await page.getByRole('heading',{name:'My requests & approvals'}).count())throw Error('Tracking page missing');
+ await page.goto(base+'/Me/Tracking');if(!await page.getByRole('heading',{name:'Requests & approvals'}).count())throw Error('Tracking page missing');
  if(errors.length)throw Error(errors.join('\n'));
  console.log('PASS task/meeting responsive light/dark layouts, summary navigation, optional email, mobile prefix and personal tracking page. Screenshots: '+out);
  }finally{await browser.close()}
