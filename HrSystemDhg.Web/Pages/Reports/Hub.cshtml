@@ -33,6 +33,7 @@
         reports.Add(("Fleet", "Trips, mileage, expenses and service", "/Operations/FleetReport", null, null));
     reports.RemoveAll(r => !MenuPermissions.Allows(denied, r.Title switch {
         "Employees"=>"people.reports", "Attendance"=>"attendance.reports", "Leave"=>"leave.reports", "Salary"=>"payroll.salaryreports", "Payroll"=>"payroll.reports", "Tasks"=>"tasks.reports", "Meetings"=>"meetings.reports", "Assets"=>"assets.reports", "Fleet"=>"fleet.reports", _=>null }));
+    if (ProcurementPolicy.Workers.Any(User.IsInRole)&&MenuPermissions.Allows(denied,"procurement.reports"))reports.Add(("Procurement & logistics","Purchases, budgets, suppliers, stock and deliveries","/Procurement/Reports",null,null));
     if (Db.IsAdmin)
         reports.Add(("Audit log", "Account, configuration and HR changes", "/Audit", null, "Admin"));
 }

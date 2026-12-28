@@ -34,6 +34,7 @@
                     @if (Model.JoinableRooms.Contains(meetingId)) { <a class="button" asp-page="./MeetingRoom" asp-route-id="@meetingId">Join meeting</a> }
                     <a asp-page="./MeetingDetails" asp-route-id="@meetingId">View agenda &amp; minutes</a>
                 }
+                @if(notice.ProcurementRequestId is int procurementId){<a href="/Procurement/Details?id=@procurementId">Open procurement request</a>}
                 @if (notice.FleetTripId is int tripId) { <a asp-page="./FleetTrips" asp-route-mine="true" asp-fragment="@($"trip-{tripId}")">View trip</a> }
                 @if (notice.ReadUtc == null) {
                     <form method="post" asp-page-handler="Read" asp-route-id="@notice.Id"><button class="secondary">Mark read</button></form>

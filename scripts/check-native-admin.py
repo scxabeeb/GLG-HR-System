@@ -74,6 +74,7 @@ with tempfile.TemporaryDirectory(prefix='garowe-admin-',dir='/private/tmp') as f
   action('register','OnPostAsync',{'Name':'','Email':'invalid','Title':'','Hire':'2026-01-01','BranchId':b,'DepartmentId':dept},400)
   action('roles','OnPostDeleteAsync',{'id':sql("SELECT Id FROM AspNetRoles WHERE Name='Admin'")},400)
   action('branches','OnPostAsync',{'Name':'Duplicate','Code':'A','Timezone':'Africa/Mogadishu','Active':True},400)
+  if os.environ.get('DHG_PROCUREMENT_CHECK')=='1':exec((root/'scripts/check-procurement.py').read_text())
   if os.environ.get('DHG_HISTORY_CHECK')=='1':exec((root/'scripts/check-personal-history.py').read_text())
   if os.environ.get('DHG_ROLE_CHECK')=='1':exec((root/'scripts/check-role-workspaces.py').read_text())
   if os.environ.get('DHG_DESIGN_CHECK')=='1':exec((root/'scripts/check-work-design.py').read_text())
@@ -85,7 +86,9 @@ with tempfile.TemporaryDirectory(prefix='garowe-admin-',dir='/private/tmp') as f
   request('admin/catalog',expected=401,auth=False)
   token=request('auth/login',{'username':'EMP0001','password':'EMP0001123'},auth=False)['accessToken']
   token=request('auth/password',{'current':'EMP0001123','password':'employee1234'})['accessToken']
-  request('admin/catalog',expected=403)
+  employee_catalog={row['key'] for row in request('admin/catalog')}
+  assert employee_catalog=={'proc-requests','proc-details'}
+  request('admin/users/load',{'values':{}},403)
   print('PASS all native admin module schemas, required initial password change, real registration, shared-branch assignment, duplicate validation, secret redaction and denied non-admin/unknown access.')
  finally:
   if app:app.terminate();app.wait(timeout=30)

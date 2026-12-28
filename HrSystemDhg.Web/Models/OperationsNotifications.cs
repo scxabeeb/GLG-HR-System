@@ -2,7 +2,7 @@ using System.ComponentModel.DataAnnotations;
 
 namespace HrSystemDhg.Web.Models;
 
-public enum OperationsNoticeKind { TaskAssigned, TaskProgress, MeetingInvitation, MeetingUpdated, MeetingCancelled, FleetTripUpdated, MeetingMinutesPublished, TeamAssigned, AssetAssigned, LeaveDecided, PayslipPublished, AttendanceCorrectionDecided, StaffMessage }
+public enum OperationsNoticeKind { TaskAssigned, TaskProgress, MeetingInvitation, MeetingUpdated, MeetingCancelled, FleetTripUpdated, MeetingMinutesPublished, TeamAssigned, AssetAssigned, LeaveDecided, PayslipPublished, AttendanceCorrectionDecided, StaffMessage, ProcurementUpdated }
 public enum WhatsAppDelivery { InAppOnly, Queued, Sending, Accepted, Skipped, Failed, Unknown }
 
 public class OperationsNotification
@@ -18,6 +18,7 @@ public class OperationsNotification
     public WorkTask? Task { get; set; }
     public int? MeetingId { get; set; }
     public WorkMeeting? Meeting { get; set; }
+    public int? ProcurementRequestId { get; set; }
     public int? FleetTripId { get; set; }
     public FleetTrip? FleetTrip { get; set; }
     public WhatsAppDelivery WhatsApp { get; set; }

@@ -21,6 +21,9 @@ public static class StartupSeed
             "Mayor",
             "Deputy Mayor",
             "Chairman",
+            "Procurement",
+            "Stores",
+            "Logistics",
             "Employee"
         }
 

@@ -20,6 +20,7 @@
     else if(Allowed("meetings.mine")){modules.Add(("My meetings","Upcoming meetings and participation","/Operations/Meetings","meetings"));}
     if(management && Allowed("assets.register")){modules.Add(("Assets","Inventory, custody and condition","/Assets","assets"));}
     if(management && Allowed("fleet.register")){modules.Add(("Fleet","Vehicles, trips and maintenance","/Operations/Fleet","fleet"));}
+    if(Allowed("procurement.requests")){modules.Add(("Procurement & logistics","Requisitions, approvals, purchasing and delivery","/Procurement","procurement"));}
     if(Allowed("reports.hub")){modules.Add(("Main reports","Filter, review and export your data","/Reports/All","reports"));}
 }
 <div class="dashboard-workspace" data-no-section-index>

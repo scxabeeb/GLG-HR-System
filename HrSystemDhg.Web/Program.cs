@@ -80,6 +80,7 @@ builder.Services.AddScoped<AttendanceService>();
 builder.Services.AddScoped<OperationsNotices>();
 builder.Services.AddScoped<StaffMessaging>();
 builder.Services.AddScoped<ModuleAccess>();
+builder.Services.AddScoped<ProcurementService>();
 builder.Services.AddScoped<PortalBranding>();
 builder.Services.AddHttpClient("whatsapp", client => client.Timeout = TimeSpan.FromSeconds(12))
     .ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { AllowAutoRedirect = false });

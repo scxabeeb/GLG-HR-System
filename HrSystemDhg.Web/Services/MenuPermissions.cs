@@ -14,6 +14,7 @@ public static class MenuPermissions
         ("fleet.trips", "Fleet trips", "fleet"), ("fleet.register", "Vehicle register", "fleet"), ("fleet.reports", "Fleet reports & expenses", "fleet"),
         ("assets.register", "Asset register", "assets"), ("assets.edit", "Register / edit assets", "assets"), ("assets.reports", "Asset reports", "assets"),
         ("people.organization", "Branches, departments & sub-departments", "people"), ("attendance.devices", "Attendance device setup", "attendance"), ("attendance.rules", "Work & deduction rules", "attendance"), ("leave.policies", "Leave policies", "leave"),
+        ("procurement.requests","Purchase requisitions & tracking","procurement"), ("procurement.approve","Procurement approvals","procurement"), ("procurement.sourcing","Quotations & sourcing","procurement"), ("procurement.finance","Procurement budget review","procurement"), ("procurement.orders","Purchase orders","procurement"), ("procurement.invoices","Invoices & payments","procurement"), ("procurement.suppliers","Supplier management","procurement"), ("procurement.reports","Procurement & logistics reports","procurement"), ("procurement.settings","Procurement policies & budgets","procurement"), ("logistics.receiving","Goods receiving","procurement"), ("logistics.stock","Warehouses & inventory","procurement"), ("logistics.dispatch","Dispatch & distribution","procurement"),
         ("messages.send", "Send staff messages", "messages"),
         ("reports.hub", "Main reports", "reports")
     ];
@@ -47,6 +48,8 @@ public static class MenuPermissions
         if (path.StartsWith("/api/mobile/v1/")) return path.Split('/').Last() switch { "tasks" => "tasks.mine", "meetings" => "meetings.mine", "payroll" => "personal.payslips", "profile" or "avatar" or "attendance" => "personal.workspace", _ => null };
         return path switch
         {
+            "/procurement" or "/procurement/index" or "/procurement/details"=>"procurement.requests",
+            "/procurement/suppliers"=>"procurement.suppliers", "/procurement/stock"=>"logistics.stock", "/procurement/dispatch"=>"logistics.dispatch", "/procurement/reports"=>"procurement.reports", "/procurement/settings"=>"procurement.settings",
             "/admin/organization" or "/admin/orgedit" => "people.organization",
             "/admin/devices" => "attendance.devices", "/admin/rules" => "attendance.rules", "/admin/leavetypes" => "leave.policies",
             "/hr/register" => "people.register",

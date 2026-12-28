@@ -1,0 +1,13 @@
+@using HrSystemDhg.Web.Services
+@{bool Work(params string[] roles)=>ProcurementPolicy.Role(User,roles);}
+<nav class="proc-nav" aria-label="Procurement and logistics">
+<a href="/Procurement">Requests &amp; overview</a>
+@if(Work("Procurement","Finance")){<a href="/Procurement/Suppliers">Suppliers</a>}
+@if(Work("Stores","Logistics","Management")){<a href="/Procurement/Stock">Stores &amp; stock</a><a href="/Procurement/Dispatch">Dispatch &amp; delivery</a>}
+@if(ProcurementPolicy.Workers.Any(User.IsInRole)){<a href="/Procurement/Reports">Reports</a>}
+@if(Work("Finance")){<a href="/Procurement/Settings">Policies &amp; budgets</a>}
+</nav>
+@if(TempData["Success"] is string success){<p class="notice" role="status">@success</p>}
+@if(TempData["ProcError"] is string error){<p class="validation-summary-errors" role="alert">@error</p>}
+
+@if(TempData["RegistrationCsvResult"] is string importResult){<p class="notice" role="status">@importResult</p>}

@@ -22,6 +22,13 @@ public static class NativeAdminWorkspace
 {
     public sealed record Workspace(string Key, string Title, string Group, Type Type, Dictionary<string,string>? Defaults = null);
     static readonly Workspace[] Workspaces = [
+        new("proc-requests", "Purchase requisitions", "Procurement & logistics", typeof(Pages.Procurement.IndexModel)),
+        new("proc-details", "Request details, approvals & receiving", "Procurement & logistics", typeof(Pages.Procurement.DetailsModel)),
+        new("proc-suppliers", "Supplier management", "Procurement & logistics", typeof(Pages.Procurement.SuppliersModel)),
+        new("proc-stock", "Warehouses & stock", "Procurement & logistics", typeof(Pages.Procurement.StockModel)),
+        new("proc-dispatch", "Dispatch & delivery", "Procurement & logistics", typeof(Pages.Procurement.DispatchModel)),
+        new("proc-reports", "Procurement & logistics reports", "Procurement & logistics", typeof(Pages.Procurement.ReportsModel)),
+        new("proc-settings", "Procurement policies & budgets", "Procurement & logistics", typeof(Pages.Procurement.SettingsModel)),
         new("employees", "Employee directory", "HR", typeof(Pages.Hr.EmployeesModel)),
         new("register", "Register employee", "HR", typeof(Pages.Hr.RegisterModel)),
         new("employee-details", "Employee details", "HR", typeof(Pages.Hr.DetailsModel)),
@@ -86,7 +93,7 @@ public static class NativeAdminWorkspace
         if(workspace.Key=="reports"&&int.TryParse(values?.GetValueOrDefault("SavedViewId")?.FirstOrDefault(),out var savedId))
             report=await ctx.RequestServices.GetRequiredService<HrDbContext>().SavedReportViews.Where(v=>v.Id==savedId&&v.IsActive).Select(v=>v.Source).SingleOrDefaultAsync()??report;
         if(workspace.Key=="reports"&&ctx.User.IsInRole("Finance")&&!ctx.User.IsInRole("Admin")&&!ctx.User.IsInRole("HR")&&!ctx.User.IsInRole("Management")&&values!=null&&report is not ("Salary" or "Payroll" or "Deductions" or "Bank"))return false;
-        var permission=workspace.Key switch {
+        var permission=workspace.Key.StartsWith("proc-")?ProcurementPolicy.Menu(workspace.Key):workspace.Key switch {
             "employees" or "employee-details" or "onboarding" or "employment" or "employee-history"=>"people.directory", "register"=>"people.register",
             "branches" or "departments" or "sub-departments"=>"people.organization", "devices"=>"attendance.devices", "rules"=>"attendance.rules", "leave-types"=>"leave.policies",
             "attendance"=>"attendance.manage", "corrections"=>"attendance.corrections", "leave"=>"leave.requests", "leave-balances"=>"leave.balances",
@@ -151,6 +158,8 @@ public static class NativeAdminWorkspace
         foreach(var pair in workspace.Defaults??[])values[pair.Key]=[pair.Value];
         if(key=="reports"&&!values.ContainsKey("Report")&&ctx.User.IsInRole("Finance")&&!ctx.User.IsInRole("HR")&&!ctx.User.IsInRole("Admin")&&!ctx.User.IsInRole("Management"))values["Report"]=["Payroll"];
         if(!await Allowed(workspace,ctx,values))return Results.Forbid();
+        var permissions=await ctx.RequestServices.GetRequiredService<ModuleAccess>().BlockedAsync();
+        if(action!=null&&!ProcurementPolicy.NativeAction(ctx.User,key,action,permissions))return Results.Forbid();
         var model=(PageModel)ActivatorUtilities.CreateInstance(ctx.RequestServices,workspace.Type);
         model.PageContext=new PageContext{HttpContext=ctx,ActionDescriptor=new CompiledPageActionDescriptor{ViewEnginePath="/Native/"+workspace.Key,RelativePath="/Native/"+workspace.Key}};
         // Keep notices request-local; mobile actions do not create cookie TempData state.
@@ -202,7 +211,8 @@ public static class NativeAdminWorkspace
             if(action!=null)return Results.Ok(new{message=string.Join(" ",model.TempData.Values.OfType<string>().Where(v=>v.Length<2000)),redirect=Safe(result is RedirectToPageResult redirect?new Dictionary<string,object?>(redirect.RouteValues??[]):null)});
             var filters=workspace.Type.GetProperties().Where(p=>p.GetCustomAttribute<BindPropertyAttribute>()?.SupportsGet==true).SelectMany(p=>Fields(p.GetValue(model),p.PropertyType,p.Name,1)).Concat(get?.GetParameters().Where(p=>p.GetCustomAttribute<FromServicesAttribute>()==null).SelectMany(p=>Fields(values.TryGetValue(p.Name!,out var v)?ConvertValue(v,p.ParameterType):p.HasDefaultValue?p.DefaultValue:null,p.ParameterType,p.Name!,0))??[]).ToArray();
             var fields=workspace.Type.GetProperties().Where(p=>p.GetCustomAttribute<BindPropertyAttribute>()!=null && !(key=="register" && p.Name is ("Number" or "Pin" or "InitialPassword"))).SelectMany(p=>Fields(p.GetValue(model),p.PropertyType,p.Name,1)).Concat(get?.GetParameters().Where(p=>p.GetCustomAttribute<FromServicesAttribute>()==null).SelectMany(p=>Fields(values.TryGetValue(p.Name!,out var v)?ConvertValue(v,p.ParameterType):p.HasDefaultValue?p.DefaultValue:null,p.ParameterType,p.Name!,0))??[]).ToArray();
-            var actions=methods.Where(m=>m!=get).Select(m=>new{key=m.Name,label=string.IsNullOrEmpty(Label(m.Name))?"Save":Label(m.Name),readOnly=m.Name.StartsWith("OnGet"),fields=m.GetParameters().Where(p=>p.GetCustomAttribute<FromServicesAttribute>()==null&&p.ParameterType!=typeof(CancellationToken)).SelectMany(p=>ParameterFields(model,p))});
+            if(key.StartsWith("proc-"))fields=[];
+            var actions=methods.Where(m=>m!=get&&ProcurementPolicy.NativeAction(ctx.User,key,m.Name,permissions)&&(!(model is Pages.Procurement.DetailsModel detailsState)||detailsState.CanAction(m.Name))).Select(m=>new{key=m.Name,label=workspace.Key.StartsWith("proc-")?ProcurementPolicy.ActionLabel(m.Name):(string.IsNullOrEmpty(Label(m.Name))?"Save":Label(m.Name)),readOnly=m.Name.StartsWith("OnGet"),fields=m.GetParameters().Where(p=>p.GetCustomAttribute<FromServicesAttribute>()==null&&p.ParameterType!=typeof(CancellationToken)).SelectMany(p=>ParameterFields(model,p))});
             var db=ctx.RequestServices.GetRequiredService<HrDbContext>();
             var lookups=new Dictionary<string,object> {
                 ["employees"]=await db.Employees.OrderBy(e=>e.FullName).Take(2000).Select(e=>new { value=e.Id.ToString(),label=e.FullName+" · "+e.EmployeeNumber }).ToArrayAsync(),
@@ -218,6 +228,22 @@ public static class NativeAdminWorkspace
                 ["menus"]=RoleAccess.Keys.Order().Select(key=>new{value=key,label=key}).ToArray(),
                 ["capabilities"]=RoleAccess.CapabilityRoles.Select(key=>new{value=key,label=key}).ToArray()
             };
+            if(key.StartsWith("proc-")){
+                var requests=await db.ProcurementRequests.OrderByDescending(r=>r.Id).Take(2000).Select(r=>new{value=r.Id.ToString(),label="PR"+r.Id+" · "+r.Title}).ToArrayAsync();
+                lookups["procurementRequests"]=requests;
+                if(key=="proc-details")lookups["records"]=requests;
+                lookups["suppliers"]=await db.ProcurementSuppliers.OrderBy(s=>s.Name).Select(s=>new{value=s.Id.ToString(),label=s.Code+" · "+s.Name}).ToArrayAsync();
+                lookups["stockItems"]=await db.StockItems.OrderBy(s=>s.Name).Select(s=>new{value=s.Id.ToString(),label=s.Sku+" · "+s.Name}).ToArrayAsync();
+                lookups["warehouses"]=await db.StockWarehouses.OrderBy(w=>w.Name).Select(w=>new{value=w.Id.ToString(),label=w.Code+" · "+w.Name}).ToArrayAsync();
+                if(model is Pages.Procurement.DetailsModel details){
+                    lookups["requestLines"]=details.RequestRecord.Lines.Select(l=>new{value=l.Id.ToString(),label=l.Description}).ToArray();
+                    lookups["quotes"]=details.Quotes.Select(q=>new{value=q.Id.ToString(),label=q.Reference}).ToArray();
+                    lookups["orderLines"]=(details.Order?.Lines??[]).Select(l=>new{value=l.Id.ToString(),label=l.Description}).ToArray();
+                    lookups["invoices"]=details.Invoices.Select(i=>new{value=i.Id.ToString(),label=i.Number+" · "+i.Status}).ToArray();
+                }
+                if(model is Pages.Procurement.StockModel stock)lookups["employees"]=stock.Employees.Select(e=>new{value=e.Id.ToString(),label=e.Name}).ToArray();
+                if(model is Pages.Procurement.DispatchModel dispatch)lookups["employees"]=dispatch.Drivers.Select(e=>new{value=e.Id.ToString(),label=e.Name}).ToArray();
+            }
             var records=Snapshot(model);
             var recordOptions=new List<object>();
             foreach(var listName in new[]{"Rows","Items","Versions","Periods","Vehicles","Trips","Days","Requests","Balances"}) {
@@ -225,7 +251,7 @@ public static class NativeAdminWorkspace
                 foreach(var record in rows.OfType<Dictionary<string,object?>>())if(record.TryGetValue("Id",out var id)&&id!=null){var label=new[]{"FullName","Name","Title","EmployeeNumber","Email","UserName"}.Select(key=>record.GetValueOrDefault(key)?.ToString()).FirstOrDefault(v=>!string.IsNullOrWhiteSpace(v))??id.ToString();recordOptions.Add(new{value=id.ToString(),label});}
                 if(recordOptions.Count>0)break;
             }
-            lookups["records"]=recordOptions;
+            if(!lookups.ContainsKey("records"))lookups["records"]=recordOptions;
             return Results.Ok(new{workspace.Key,workspace.Title,fields,filters,actions,lookups,records,message=string.Join(" ",model.TempData.Values.OfType<string>())});
         }
         catch(Exception ex) when(ex is FormatException or ArgumentException or TargetInvocationException or InvalidOperationException)
@@ -238,7 +264,13 @@ public static class NativeAdminWorkspace
     static IEnumerable<object> ParameterFields(PageModel model,ParameterInfo parameter) {
         var prefix=parameter.GetCustomAttribute<BindAttribute>()?.Prefix??parameter.Name!;
         var property=model.GetType().GetProperty(prefix,BindingFlags.Public|BindingFlags.Instance|BindingFlags.IgnoreCase);
-        return Fields(property?.GetValue(model)??(parameter.HasDefaultValue?parameter.DefaultValue:null),parameter.ParameterType,prefix,1);
+        object? value=property?.GetValue(model)??(parameter.HasDefaultValue?parameter.DefaultValue:null);
+        if(model is Pages.Procurement.DetailsModel details&&prefix=="requestId")value=details.RequestRecord.Id;
+        if(parameter.ParameterType==typeof(Guid)&&value==null)value=Guid.NewGuid();
+        if(model is Pages.Procurement.DetailsModel detailsActions&&prefix=="action")return Fields(value,parameter.ParameterType,prefix,1,parameter.Member.Name=="OnPostInvoiceDecisionAsync"?detailsActions.AvailableInvoiceDecisions:detailsActions.AvailableDecisions);
+        if(model is Pages.Procurement.DispatchModel&&prefix=="action")return Fields(value,parameter.ParameterType,prefix,1,["Dispatch","Deliver","Cancel"]);
+        if(model is Pages.Procurement.StockModel&&prefix=="kind")return Fields(value,parameter.ParameterType,prefix,1,["Issue","Transfer","Adjustment"]);
+        return Fields(value,parameter.ParameterType,prefix,1);
     }
     static string[] NamedOptions(string name) => name.Split('.').Last().ToLowerInvariant() switch {
         "operation" => ["sync","enroll","face","palm"],
@@ -247,13 +279,13 @@ public static class NativeAdminWorkspace
         "action" => ["Submit","Approve","Reject","Reopen","Paid"],
         _=>[]
     };
-    static IEnumerable<object> Fields(object? value,Type type,string name,int depth)
+    static IEnumerable<object> Fields(object? value,Type type,string name,int depth,string[]? customOptions=null)
     {
         if(depth>3||Secret(name))yield break;
         var t=Nullable.GetUnderlyingType(type)??type;
         if(Simple(t)||typeof(IFormFile).IsAssignableFrom(t)||t.IsArray&&Simple(t.GetElementType()!)||t==typeof(List<int>)||t==typeof(Dictionary<string,string>))
         {
-            yield return new{name,label=Label(name.Split('.').Last()),type=typeof(IFormFile).IsAssignableFrom(t)?"file":t==typeof(bool)?"bool":t.IsEnum?"enum":t==typeof(DateTime)||t==typeof(DateTimeOffset)?"date":name.Contains("password",StringComparison.OrdinalIgnoreCase)?"password":t==typeof(Dictionary<string,string>)?"map":t.IsArray||t==typeof(List<int>)?"list":t==typeof(int)||t==typeof(decimal)||t==typeof(double)?"number":"text",value=name.Contains("password",StringComparison.OrdinalIgnoreCase)?null:Safe(value),options=t.IsEnum?Enum.GetNames(t):NamedOptions(name),required=Nullable.GetUnderlyingType(type)==null&&type.IsValueType};yield break;
+            yield return new{name,label=Label(name.Split('.').Last()),type=typeof(IFormFile).IsAssignableFrom(t)?"file":t==typeof(bool)?"bool":t.IsEnum?"enum":t==typeof(DateTime)||t==typeof(DateTimeOffset)?"date":name.Contains("password",StringComparison.OrdinalIgnoreCase)?"password":t==typeof(Dictionary<string,string>)?"map":t.IsArray||t==typeof(List<int>)?"list":t==typeof(int)||t==typeof(decimal)||t==typeof(double)?"number":"text",value=name.Contains("password",StringComparison.OrdinalIgnoreCase)?null:Safe(value),options=t.IsEnum?Enum.GetNames(t):customOptions??NamedOptions(name),required=Nullable.GetUnderlyingType(type)==null&&type.IsValueType};yield break;
         }
         foreach(var p in t.GetProperties().Where(p=>p.CanRead&&p.CanWrite&&p.PropertyType!=typeof(HrSystemDhg.Web.Models.AssetPhoto)&&p.GetIndexParameters().Length==0&&(depth>0||p.GetCustomAttribute<BindPropertyAttribute>()!=null)))
             foreach(var field in Fields(value==null?null:p.GetValue(value),p.PropertyType,string.IsNullOrEmpty(name)?p.Name:name+"."+p.Name,depth+1))yield return field;

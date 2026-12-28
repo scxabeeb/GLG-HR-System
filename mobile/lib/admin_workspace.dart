@@ -229,6 +229,17 @@ class _AdminModuleState extends State<AdminModule> {
     'register': ('register', 'Register employee', 'OnPostAsync'),
     'assets': ('asset-edit', 'Register asset', 'OnPostAsync'),
     'asset-edit': ('asset-edit', 'Register asset', 'OnPostAsync'),
+    'proc-requests': (
+      'proc-requests',
+      'Create requisition',
+      'OnPostCreateAsync',
+    ),
+    'proc-suppliers': (
+      'proc-suppliers',
+      'Register supplier',
+      'OnPostSaveAsync',
+    ),
+    'proc-dispatch': ('proc-dispatch', 'Plan delivery', 'OnPostSaveAsync'),
     'branches': ('branches', 'Add branch', 'OnPostAsync'),
     'departments': ('departments', 'Add department', 'OnPostAsync'),
     'sub-departments': ('sub-departments', 'Add sub-department', 'OnPostAsync'),
@@ -276,6 +287,11 @@ class _AdminModuleState extends State<AdminModule> {
       );
       if (response != null && mounted) {
         await load();
+        if (widget.module['key'] == 'proc-requests' &&
+            response['redirect'] is Map &&
+            response['redirect']['id'] != null) {
+          await detail({'Id': response['redirect']['id']});
+        }
       }
     } catch (e) {
       if (mounted) {
@@ -296,45 +312,62 @@ class _AdminModuleState extends State<AdminModule> {
     ),
   );
 
-  Future<void> detail(Map<String, dynamic> row) => showModalBottomSheet<void>(
-    context: context,
-    isScrollControlled: true,
-    builder: (context) => SafeArea(
-      child: DraggableScrollableSheet(
-        expand: false,
-        initialChildSize: .8,
-        builder: (context, scroll) => ListView(
-          controller: scroll,
-          padding: const EdgeInsets.all(20),
-          children: [
-            UiText.raw(
-              recordTitle(row),
-              style: Theme.of(context).textTheme.titleLarge,
-            ),
-            for (final e in row.entries)
-              if (e.value != null)
-                ListTile(
-                  contentPadding: EdgeInsets.zero,
-                  title: UiText(e.key),
-                  subtitle: SelectableText(
-                    e.value is Map || e.value is List
-                        ? const JsonEncoder.withIndent('  ').convert(e.value)
-                        : '${e.value}',
-                  ),
-                ),
-            for (final a in actions.where((a) => a['readOnly'] != true))
-              OutlinedButton(
-                onPressed: () {
-                  Navigator.pop(context);
-                  action(a, row);
-                },
-                child: UiText(a['label'] ?? 'Save'),
+  Future<void> detail(Map<String, dynamic> row) async {
+    if (widget.module['key'] == 'proc-requests' && row['Id'] != null) {
+      await Navigator.push(
+        context,
+        MaterialPageRoute(
+          builder: (_) => AdminModule(
+            api: widget.api,
+            module: {'key': 'proc-details', 'title': 'Procurement request'},
+            initial: {'id': row['Id']},
+          ),
+        ),
+      );
+      if (mounted) await load();
+      return;
+    }
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      builder: (context) => SafeArea(
+        child: DraggableScrollableSheet(
+          expand: false,
+          initialChildSize: .8,
+          builder: (context, scroll) => ListView(
+            controller: scroll,
+            padding: const EdgeInsets.all(20),
+            children: [
+              UiText.raw(
+                recordTitle(row),
+                style: Theme.of(context).textTheme.titleLarge,
               ),
-          ],
+              for (final e in row.entries)
+                if (e.value != null)
+                  ListTile(
+                    contentPadding: EdgeInsets.zero,
+                    title: UiText(e.key),
+                    subtitle: SelectableText(
+                      e.value is Map || e.value is List
+                          ? const JsonEncoder.withIndent('  ').convert(e.value)
+                          : '${e.value}',
+                    ),
+                  ),
+              for (final a in actions.where((a) => a['readOnly'] != true))
+                OutlinedButton(
+                  onPressed: () {
+                    Navigator.pop(context);
+                    action(a, row);
+                  },
+                  child: UiText(a['label'] ?? 'Save'),
+                ),
+            ],
+          ),
         ),
       ),
-    ),
-  );
+    );
+  }
+
   @override
   Widget build(BuildContext context) => DefaultTabController(
     length: 2,
@@ -385,6 +418,37 @@ class _AdminModuleState extends State<AdminModule> {
                           setState(() => search = v.toLowerCase()),
                     ),
                     const SizedBox(height: 12),
+                    if (widget.module['key'] == 'proc-details' &&
+                        data?['records']?['RequestRecord'] is Map)
+                      Card(
+                        child: Padding(
+                          padding: const EdgeInsets.all(16),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              UiText.raw(
+                                '${data!['records']['RequestRecord']['Number']} · ${data!['records']['RequestRecord']['Title']}',
+                                style: Theme.of(context).textTheme.titleMedium,
+                              ),
+                              const SizedBox(height: 8),
+                              const UiText('Currently with'),
+                              UiText.raw(
+                                '${data!['records']['RequestRecord']['CurrentOffice']}',
+                                style: const TextStyle(
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                              UiText.raw(
+                                '${data!['records']['RequestRecord']['Status']} · ${data!['records']['RequestRecord']['Currency']} ${data!['records']['RequestRecord']['Amount']}',
+                              ),
+                              const SizedBox(height: 8),
+                              UiText.raw(
+                                '${data!['records']['RequestRecord']['Justification']}',
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
                     if (data?['records'] is Map)
                       for (final e in (data!['records'] as Map).entries)
                         if (e.value is List && (e.value as List).isNotEmpty)
@@ -459,11 +523,32 @@ class _AdminModuleState extends State<AdminModule> {
   );
 }
 
+String procurementOptionLabel(String value) =>
+    const {
+      'DepartmentApprove': 'Management approval',
+      'SubmitFinance': 'Submit to Finance',
+      'FinanceApprove': 'Finance budget approval',
+      'SecretaryApprove': 'General Secretary approval',
+      'MayorApprove': 'Mayor approval',
+      'CancelOrder': 'Cancel purchase order',
+      'Match': 'Match invoice',
+      'Authorize': 'Authorize payment',
+      'Reopen': 'Return for renewed approval',
+      'Close': 'Close procurement',
+      'Deliver': 'Confirm delivery',
+    }[value] ??
+    value;
 String recordTitle(Map row) {
   for (final key in [
     'FullName',
     'Name',
     'Title',
+    'Number',
+    'Reference',
+    'Description',
+    'Action',
+    'Sku',
+    'Code',
     'EmployeeNumber',
     'Email',
     'UserName',
@@ -474,11 +559,13 @@ String recordTitle(Map row) {
   return row.values.take(2).join(' · ');
 }
 
-String recordSummary(Map row) => row.entries
-    .where((e) => e.value != null && e.value is! Map && e.value is! List)
-    .take(4)
-    .map((e) => '${e.key}: ${e.value}')
-    .join(' · ');
+String recordSummary(Map row) => row['CurrentOffice'] != null
+    ? '${row['Status']} · ${row['CurrentOffice']} · ${row['Currency'] ?? ''} ${row['Amount'] ?? ''}'
+    : row.entries
+          .where((e) => e.value != null && e.value is! Map && e.value is! List)
+          .take(4)
+          .map((e) => '${e.key}: ${e.value}')
+          .join(' · ');
 
 class AdminAction extends StatefulWidget {
   const AdminAction({
@@ -664,7 +751,9 @@ class _AdminActionState extends State<AdminAction> {
             'Use record identifiers from the records tab. Existing validation and approval rules apply.',
           ),
           const SizedBox(height: 16),
-          for (final f in fields)
+          for (final f in fields.where(
+            (f) => '${f['name']}'.toLowerCase() != 'operationkey',
+          ))
             Padding(
               padding: const EdgeInsets.only(bottom: 14),
               child: field(f),
@@ -703,7 +792,23 @@ class _AdminActionState extends State<AdminAction> {
             [],
       );
     }
-    final lookup = key == 'typeid' || key == 'leavetypeid'
+    final lookup = key == 'requestid'
+        ? 'procurementRequests'
+        : key == 'requestlineid' || key == 'lineid'
+        ? 'requestLines'
+        : key == 'quoteid'
+        ? 'quotes'
+        : key == 'orderlineid'
+        ? 'orderLines'
+        : key == 'invoiceid'
+        ? 'invoices'
+        : key == 'supplierid'
+        ? 'suppliers'
+        : key == 'warehouseid' || key == 'destination'
+        ? 'warehouses'
+        : key == 'itemid'
+        ? 'stockItems'
+        : key == 'typeid' || key == 'leavetypeid'
         ? 'leaveTypes'
         : key.contains('vehicle')
         ? 'vehicles'
@@ -924,7 +1029,10 @@ class _AdminActionState extends State<AdminAction> {
         decoration: InputDecoration(labelText: label),
         items: [
           for (final option in options)
-            DropdownMenuItem(value: option, child: UiText(option)),
+            DropdownMenuItem(
+              value: option,
+              child: UiText(procurementOptionLabel(option)),
+            ),
         ],
         onChanged: (v) => controllers[name]!.text = v ?? '',
       );

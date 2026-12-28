@@ -78,6 +78,7 @@ public class NotificationsModel(HrDbContext db, OperationsNotices notices, IConf
 
     public static string Label(OperationsNoticeKind kind) => kind switch
     {
+        OperationsNoticeKind.ProcurementUpdated => "Procurement update",
         OperationsNoticeKind.TaskAssigned => "Task assigned",
         OperationsNoticeKind.TaskProgress => "Task status updated",
         OperationsNoticeKind.MeetingInvitation => "Meeting invitation",

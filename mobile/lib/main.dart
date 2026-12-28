@@ -2178,7 +2178,21 @@ class NotificationsScreen extends StatelessWidget {
                     {},
                   );
                   if (!context.mounted) return;
-                  if (n['meetingId'] != null) {
+                  if (n['procurementRequestId'] != null) {
+                    await Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => AdminModule(
+                          api: api,
+                          module: {
+                            'key': 'proc-details',
+                            'title': 'Procurement request',
+                          },
+                          initial: {'id': n['procurementRequestId']},
+                        ),
+                      ),
+                    );
+                  } else if (n['meetingId'] != null) {
                     await Navigator.push(
                       context,
                       MaterialPageRoute(

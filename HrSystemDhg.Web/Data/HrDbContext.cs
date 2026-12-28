@@ -210,5 +210,6 @@ public partial class HrDbContext(DbContextOptions<HrDbContext> options, IHttpCon
         b.Entity<UserBranchScope>().HasOne<ApplicationUser>().WithMany().HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Restrict);
         b.Entity<PayrollDeduction>().HasQueryFilter(x => PayrollLines.Any(l => l.Id == x.PayrollLineId));
         b.Entity<Payslip>().HasQueryFilter(x => PayrollLines.Any(l => l.Id == x.PayrollLineId));
+        ConfigureProcurement(b);
     }
 }

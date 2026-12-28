@@ -249,7 +249,7 @@ public static class NativeMobileApi
     {
         var query = OperationsNotices.Visible(db.OperationsNotifications.AsNoTracking().Where(n => n.RecipientId == db.ActorId), await access.BlockedAsync());
         return Results.Ok(await query.OrderByDescending(n => n.Id).Take(500)
-            .Select(n => new { n.Id, n.Title, Kind = n.Kind.ToString(), n.CreatedUtc, n.ReadUtc, n.TaskId, n.MeetingId }).ToListAsync());
+            .Select(n => new { n.Id, n.Title, Kind = n.Kind.ToString(), n.CreatedUtc, n.ReadUtc, n.TaskId, n.MeetingId,n.ProcurementRequestId }).ToListAsync());
     }
 
     private static async Task<IResult> ReadNotification(long id, HrDbContext db, ModuleAccess access)

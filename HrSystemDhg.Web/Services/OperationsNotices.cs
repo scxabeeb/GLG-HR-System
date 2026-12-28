@@ -12,6 +12,7 @@ public sealed class OperationsNotices(HrDbContext db, IConfiguration config)
 
     public static IQueryable<OperationsNotification> Visible(IQueryable<OperationsNotification> query, HashSet<string> blocked) =>
         query.Where(n =>
+            (!(blocked.Contains("procurement") || blocked.Contains("procurement.requests")) || n.ProcurementRequestId == null) &&
             (!(blocked.Contains("tasks") || blocked.Contains("tasks.mine")) || (n.TaskId == null && n.Kind != OperationsNoticeKind.TeamAssigned)) &&
             (!(blocked.Contains("meetings") || blocked.Contains("meetings.mine")) || n.MeetingId == null) &&
             (!(blocked.Contains("fleet") || blocked.Contains("fleet.trips")) || n.FleetTripId == null) &&

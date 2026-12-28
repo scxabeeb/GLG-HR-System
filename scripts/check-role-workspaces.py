@@ -59,7 +59,7 @@ try:
  mayor=role_login('Mayor');assert {'payroll','leave','fleet'}<=mayor and 'users' not in mayor
  sql("DELETE FROM AspNetUserRoles WHERE UserId='"+person+"' AND RoleId IN (SELECT Id FROM AspNetRoles WHERE Name<>'Employee')")
  token=request('auth/login',{'username':'EMP0001','password':'role-fixture-123'},auth=False)['accessToken']
- request('admin/catalog',expected=403)
+ assert {r['key'] for r in request('admin/catalog')}=={'proc-requests','proc-details'}
  request('admin/register/action/OnPostAsync',{'values':{}},403)
  token=request('auth/password',{'current':'role-fixture-123','password':'EMP0001123'})['accessToken']
 finally:token=admin_token

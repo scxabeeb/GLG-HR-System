@@ -1,5 +1,21 @@
 // Shared interface vocabulary. Business records and entered values are not translated.
 const somaliStrings = <String, String>{
+  "Procurement & logistics": "Iibka iyo saadka",
+  "Purchase requisitions": "Codsiyada wax iibsiga",
+  "Procurement request": "Codsiga wax iibsiga",
+  "Create requisition": "Abuur codsi wax iibsi",
+  "Supplier management": "Maamulka alaab-qeybiyeyaasha",
+  "Warehouses & stock": "Bakhaarada iyo kaydka",
+  "Dispatch & delivery": "Rarista iyo gaarsiinta",
+  "Procurement policies & budgets": "Siyaasadaha iyo miisaaniyadda wax iibsiga",
+  "Management approval": "Ansixinta maamulka",
+  "Submit to Finance": "U gudbi maaliyadda",
+  "Finance budget approval": "Ansixinta miisaaniyadda maaliyadda",
+  "General Secretary approval": "Ansixinta xoghayaha guud",
+  "Mayor approval": "Ansixinta duqa",
+  "Receive and inspect goods": "Qaado oo hubi alaabta",
+  "Issue purchase order": "Soo saar amarka wax iibsiga",
+
   "Date range": "Muddada taariikhda",
   "Rows per page": "Diiwaannada bog kasta",
   "Dates use East Africa Time.":

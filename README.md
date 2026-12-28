@@ -1,6 +1,10 @@
 # Garowe City Management System
 
-A multi-role HR platform built with **ASP.NET Core 8 Razor Pages**, **Identity**, **EF Core 8**, **Pomelo**, and **MySQL 8**. The supplied Garowe emblem and its blue, red, white, and gold palette are used throughout the UI. The original specification is preserved in [REQUIREMENTS.md](REQUIREMENTS.md).
+A city management platform for HR, payroll, tasks, meetings, assets, fleet, procurement and logistics, built with **ASP.NET Core 8 Razor Pages**, **Identity**, **EF Core 8**, **Pomelo**, and **MySQL 8**. The supplied Garowe emblem and its blue, red, white, and gold palette are used throughout the UI. The original specification is preserved in [REQUIREMENTS.md](REQUIREMENTS.md).
+
+## Procurement & logistics
+
+Open `/Procurement` for requisitions, role-based approvals, quotations, budgets, purchase orders, goods receiving, invoices, stock control and delivery tracking. [Setup and workflow guide](docs/procurement-logistics.md). Native workspaces are also available in the mobile app.
 
 ## Employee mobile app
 
