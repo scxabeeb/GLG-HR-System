@@ -129,10 +129,13 @@
                     <p>The terminal may reject unsupported commands. Acknowledgement does not confirm capture. Complete enrollment at the reader and test a biometric verification scan. Existing templates will not be overwritten.</p>
                 </details>
                                     </form>
+                                    <partial name="/Pages/Shared/_EnrollmentMonitor.cshtml" model="@(new EnrollmentMonitor.Panel(Url.Page(null, "EnrollmentStatus", new { employeeId = employee.Id })!))" />
+                                    <details><summary>Profile and command history</summary>
                                     @foreach (var command in Model.Commands[employee.ZkPin!])
                                     {
                                         <p>@Model.Terminals.FirstOrDefault(d => d.Id == command.DeviceId)?.Name · @ZkEmployeeCommands.Label(command) · @HrSystemDhg.Web.Pages.Hr.EmployeesModel.Status(command)</p>
                                     }
+                                    </details>
                                 }
                             </section>
                         </div>
@@ -144,3 +147,4 @@
     }
     <partial name="/Pages/Shared/_ListPager.cshtml" model="@(new ListPagerView(Model.Paging,Model.PageLink))" />
 </div>
+@section Scripts { <script src="~/js/enrollment-monitor.js" asp-append-version="true" defer></script> }

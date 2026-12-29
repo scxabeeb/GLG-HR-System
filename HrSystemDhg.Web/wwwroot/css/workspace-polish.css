@@ -192,3 +192,17 @@
 #attendance-daily .attendance-row-details{margin:6px 0 0}
 #attendance-daily .attendance-row-details summary{font-size:11px;margin:0}
 #attendance-daily .attendance-row-details p{font-size:11px;line-height:1.6;margin:8px 0}
+/* Enrollment delivery is visible without claiming a saved biometric. */
+.enrollment-monitor{margin:18px 0;padding:16px;border:1px solid var(--portal-line);border-radius:12px;background:var(--portal-paper);min-width:0}
+.enrollment-monitor>header{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;padding:0;background:none;box-shadow:none}
+.enrollment-monitor h3{margin:0 0 4px;font-size:14px}
+.enrollment-monitor small{display:block;font-size:11px;line-height:1.6}
+.enrollment-monitor [role=status]{font-size:12px;font-weight:650}
+.enrollment-request{border-top:1px solid var(--portal-line);padding:13px 0;font-size:12px;overflow-wrap:anywhere}
+.enrollment-request strong{display:block}
+.enrollment-request p{font-size:12px;line-height:1.6;margin:8px 0}
+.enrollment-request .enrollment-stage{display:inline-block;font-size:11px;font-weight:700;margin-top:7px;padding:4px 8px;border:1px solid currentColor;border-radius:6px}
+.enrollment-request[data-stage=waiting-user] .enrollment-stage,.enrollment-request[data-stage=queued] .enrollment-stage{color:var(--portal-blue)}
+[data-theme=dark] .enrollment-request[data-stage=waiting-user] .enrollment-stage,[data-theme=dark] .enrollment-request[data-stage=queued] .enrollment-stage{color:#a5c9ff}
+.enrollment-request[data-stage=failed] .enrollment-stage,.enrollment-request[data-stage=expired] .enrollment-stage{color:#b33b40}
+[data-theme=dark] .enrollment-request[data-stage=failed] .enrollment-stage,[data-theme=dark] .enrollment-request[data-stage=expired] .enrollment-stage{color:#ffb4b8}

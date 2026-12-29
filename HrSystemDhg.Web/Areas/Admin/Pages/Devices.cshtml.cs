@@ -21,6 +21,13 @@ public class DevicesModel(HrDbContext db, IWebHostEnvironment env) : PageModel
     public List<Employee> Employees = [];
     public List<ZkDeviceCommand> Commands = [];
 
+    public async Task<IActionResult> OnGetEnrollmentStatusAsync(int deviceId)
+    {
+        Response.Headers.CacheControl = "no-store";
+        if (!await db.ZkDevices.AnyAsync(d => d.Id == deviceId)) return NotFound();
+        return new JsonResult(await EnrollmentMonitor.ReadAsync(db, deviceId, null));
+    }
+
     public async Task OnGetAsync()
     {
         Branches = await db.Branchs.AsNoTracking().OrderBy(b => b.Name).ToListAsync();

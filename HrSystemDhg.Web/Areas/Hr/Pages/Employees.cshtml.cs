@@ -81,6 +81,13 @@ public class EmployeesModel(HrDbContext db) : PageModel
 
     public static string Status(ZkDeviceCommand command) => ZkEmployeeCommands.Status(command);
 
+    public async Task<IActionResult> OnGetEnrollmentStatusAsync(int employeeId)
+    {
+        Response.Headers.CacheControl = "no-store";
+        if (!await db.Employees.AnyAsync(e => e.Id == employeeId)) return NotFound();
+        return new JsonResult(await EnrollmentMonitor.ReadAsync(db, null, employeeId));
+    }
+
     public async Task<IActionResult> OnPostTerminalAsync(int employeeId, int terminalId, string operation, int fingerSlot, int faceType = 9, bool faceSupported = false)
     {
         if (!ModelState.IsValid || operation is not ("sync" or "enroll" or "face") || fingerSlot is < 0 or > 9) return BadRequest();

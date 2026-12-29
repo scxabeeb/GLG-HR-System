@@ -161,12 +161,14 @@
                 </details>
                 <p>Wait for the profile to be acknowledged before enrolling a new terminal user. Have the employee stand at the reader and follow its prompts.</p>
             </form>
-            <h3>Recent terminal commands</h3><p class="hint">Command responses are not enrollment confirmations. Acknowledgement only means the reader accepted/replied to the request. Complete fingerprint, face or palm capture on the reader, then verify using that biometric. Refreshing this page does not enroll anyone.</p>
+            <partial name="/Pages/Shared/_EnrollmentMonitor.cshtml" model="@(new EnrollmentMonitor.Panel(Url.Page(null, "EnrollmentStatus", new { deviceId = device.Id })!))" />
+            <details><summary>Profile and command history</summary><p class="hint">Command responses are not enrollment confirmations. Acknowledgement only means the reader accepted/replied to the request. Complete fingerprint, face or palm capture on the reader, then verify using that biometric. Refreshing this page does not enroll anyone.</p>
             @foreach (var command in Model.Commands.Where(c => c.DeviceId == device.Id))
             {
                 var status = ZkEmployeeCommands.Status(command);
                 <p>@ZkEmployeeCommands.Label(command) · PIN @command.Pin · @status</p>
             }
+            </details>
         }
     </article></details>
 }
@@ -181,3 +183,4 @@
     <p>A physical terminal cannot reach the localhost server. Start the dedicated device listener on the HR host’s office interface first.</p>
 </div>
 </section><section id="devices-import" data-workspace-panel><partial name="/Pages/Shared/_RegistrationCsv.cshtml" model='("attendance devices")' /></section></div>
+@section Scripts { <script src="~/js/enrollment-monitor.js" asp-append-version="true" defer></script> }
