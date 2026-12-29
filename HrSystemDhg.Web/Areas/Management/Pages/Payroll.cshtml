@@ -3,6 +3,7 @@
 @model HrSystemDhg.Web.Pages.Management.PayrollModel
 @{ViewData["Title"]="Payroll workspace"; var noticeMessage=TempData["PayrollNotice"] as string; var noticePanel=TempData["PayrollNoticePanel"] as string;}
 <div class="eyebrow">GAROWE HR WORKSPACE</div><h1>Payroll workspace</h1>
+@if(User.IsInRole("Admin")){<p><a class="button secondary" asp-area="Admin" asp-page="/PayrollReset">Back up / clear generated payroll</a></p>}
 
 <div asp-validation-summary="All" role="alert"></div>
 @if (Model.MissingRule is { } missing)

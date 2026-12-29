@@ -25,13 +25,42 @@ public sealed class AttendanceHistoryReset(HrDbContext db, IWebHostEnvironment e
     static string Hash(Dictionary<string, JsonElement> tables) => Convert.ToHexString(SHA256.HashData(JsonSerializer.SerializeToUtf8Bytes(tables)));
     public async Task<Backup> CreateAsync(string actor)
     {
-        var tables = await SnapshotAsync();
+        return await SaveBackupAsync(actor, await SnapshotAsync());
+    }
+    async Task<Backup> SaveBackupAsync(string actor, Dictionary<string, JsonElement> tables)
+    {
         var backup = new Backup(Guid.NewGuid(), actor, DateTime.UtcNow, Hash(tables), tables);
         Directory.CreateDirectory(Root);
         if (!OperatingSystem.IsWindows()) File.SetUnixFileMode(Root, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
         await File.WriteAllBytesAsync(PathFor(backup.Id), JsonSerializer.SerializeToUtf8Bytes(backup));
         if (!OperatingSystem.IsWindows()) File.SetUnixFileMode(PathFor(backup.Id), UnixFileMode.UserRead | UnixFileMode.UserWrite);
         return backup;
+    }
+    public async Task<Dictionary<string, JsonElement>> PayrollSnapshotAsync()
+    {
+        var tables = new Dictionary<string, JsonElement>();
+        async Task Add<T>(string name) where T:class => tables[name]=JsonSerializer.SerializeToElement(
+            (await db.Set<T>().IgnoreQueryFilters().AsNoTracking().ToListAsync()).Select(x=>JsonSerializer.SerializeToElement(x)).OrderBy(x=>x.GetRawText()).ToArray());
+        await Add<Employee>("Employees retained"); await Add<SalaryVersion>("Registered salaries retained");
+        await Add<PayrollPeriod>("Payroll runs"); await Add<PayrollLine>("Generated employee payroll lines");
+        await Add<PayrollDeduction>("Generated deductions"); await Add<Payslip>("Payslips");
+        tables["Payslip notifications"]=JsonSerializer.SerializeToElement(await db.OperationsNotifications.AsNoTracking().Where(n=>n.Kind==OperationsNoticeKind.PayslipPublished).OrderBy(n=>n.Id).ToListAsync());
+        return tables;
+    }
+    public async Task<Backup> CreatePayrollBackupAsync(string actor)=>await SaveBackupAsync(actor,await PayrollSnapshotAsync());
+    public async Task ResetPayrollAsync(Guid id,string actor)
+    {
+        var backup=await ReadAsync(id,actor)??throw new InvalidOperationException("Create a private payroll backup first.");
+        if(!backup.Tables.ContainsKey("Payroll runs") || DateTime.UtcNow-backup.CreatedUtc>TimeSpan.FromMinutes(15)) throw new InvalidOperationException("Create a fresh payroll backup.");
+        await using var tx=await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable);
+        if(Hash(await PayrollSnapshotAsync())!=backup.Fingerprint)throw new InvalidOperationException("Payroll or employee records changed. Create a fresh backup and review the counts.");
+        await db.OperationsNotifications.Where(n=>n.Kind==OperationsNoticeKind.PayslipPublished).ExecuteDeleteAsync();
+        await db.PayrollDeductions.IgnoreQueryFilters().ExecuteDeleteAsync();
+        await db.Payslips.IgnoreQueryFilters().ExecuteDeleteAsync();
+        await db.PayrollLines.IgnoreQueryFilters().ExecuteDeleteAsync();
+        await db.PayrollPeriods.IgnoreQueryFilters().ExecuteDeleteAsync();
+        db.AuditLogs.Add(new(){Actor=actor,Action=$"Generated payroll reset; private backup {id:N}. Employees, registered salaries, accounts, attendance, leave and configuration retained."});
+        await db.SaveChangesAsync();await tx.CommitAsync();
     }
     public async Task<Backup?> ReadAsync(Guid id, string actor)
     {

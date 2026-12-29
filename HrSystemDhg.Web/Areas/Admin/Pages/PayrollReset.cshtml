@@ -1,0 +1,13 @@
+@page
+@model HrSystemDhg.Web.Pages.Admin.PayrollResetModel
+@{ViewData["Title"]="Generated payroll reset";}
+<div class="eyebrow">ADMINISTRATOR MAINTENANCE</div><h1>Generated payroll reset</h1>
+<p>Remove generated payroll records while keeping employee profiles and registered salary versions. This does not reverse any payment or bank transfer.</p>
+<div asp-validation-summary="All"></div>
+@if(TempData["Result"] is string result){<p role="status" class="notice">@result</p>}
+<section class="card"><h2>Review payroll records</h2><table><thead><tr><th>Records</th><th>Count</th><th>Action</th></tr></thead><tbody>
+@foreach(var table in Model.Tables){<tr><td>@table.Key</td><td>@table.Value.GetArrayLength()</td><td>@(table.Key.EndsWith("retained")?"Keep":"Delete")</td></tr>}
+</tbody></table><p>Audit history, accounts, attendance, leave, rules, departments, branches and devices remain. All payroll stages are included, including any approved, published or paid runs. Review before confirming.</p></section>
+<section class="card"><h2>1. Back up generated payroll</h2><form method="post" asp-page-handler="Backup"><button>Create payroll backup</button></form>
+@if(Model.BackupId is Guid id){<p role="status">Private payroll backup created. Valid for 15 minutes while the records remain unchanged.</p><a class="button secondary" asp-page-handler="Download" asp-route-id="@id">Download private payroll backup</a>}</section>
+@if(Model.BackupId!=null){<section class="card"><h2>2. Confirm payroll reset</h2><p>Deletion cannot be reversed through the normal payroll screens.</p><form method="post"><input asp-for="BackupId" type="hidden"/><label>Type CLEAR GENERATED PAYROLL<input asp-for="Confirmation" required autocomplete="off"/></label><button class="danger">Delete generated payroll</button></form></section>}

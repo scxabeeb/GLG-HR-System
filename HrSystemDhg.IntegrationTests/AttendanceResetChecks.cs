@@ -42,6 +42,19 @@ public static class AttendanceResetChecks
             check(await db.Employees.CountAsync()==3 && await db.SalaryVersions.CountAsync()==1 && await db.ZkDevices.CountAsync()==1,"attendance reset preserves employees, salaries and device pairing");
             check(!await db.AttendanceDays.AnyAsync() && !await db.ZkPunchs.AnyAsync() && !await db.ZkDeviceCommands.AnyAsync(),"attendance-only reset clears punches, daily records and enrollment commands");
             check(await db.AuditLogs.AnyAsync(x=>x.Action.Contains("Attendance-only reset")),"attendance reset retains an audit trail and private backup");
+            var period=new PayrollPeriod{From=new DateTime(2026,12,1),To=new DateTime(2026,12,31),Status="Paid"};
+            db.PayrollPeriods.Add(period);await db.SaveChangesAsync();
+            var line=new PayrollLine{PayrollPeriodId=period.Id,EmployeeId=employees[0].Id,Basic=400,Gross=400,Net=390};
+            db.PayrollLines.Add(line);await db.SaveChangesAsync();
+            db.Payslips.Add(new(){PayrollLineId=line.Id,IsPublished=true});
+            db.PayrollDeductions.Add(new(){PayrollLineId=line.Id,Date=new DateTime(2026,12,1),Type="Attendance",Calculated=10,Applied=10});await db.SaveChangesAsync();
+            try{await reset.ResetPayrollAsync(backup.Id,"fixture-admin");throw new Exception("Attendance backup accepted for payroll deletion");}
+            catch(InvalidOperationException){check(await db.PayrollPeriods.CountAsync()==1,"payroll reset requires a payroll-specific backup");}
+            var payrollBackup=await reset.CreatePayrollBackupAsync("fixture-admin");
+            check(payrollBackup.Tables["Payroll runs"].GetArrayLength()==1 && payrollBackup.Tables["Payslips"].GetArrayLength()==1,"payroll backup captures runs and published payslips");
+            await reset.ResetPayrollAsync(payrollBackup.Id,"fixture-admin");db.ChangeTracker.Clear();
+            check(!await db.PayrollPeriods.AnyAsync()&&!await db.PayrollLines.AnyAsync()&&!await db.Payslips.AnyAsync()&&!await db.PayrollDeductions.AnyAsync(),"generated payroll reset removes dependent records in correct order");
+            check(await db.Employees.CountAsync()==3 && (await db.SalaryVersions.SingleAsync()).Basic==400,"payroll reset preserves the three employees and registered basic salary");
         }
         finally { Directory.Delete(root,true); }
     }
