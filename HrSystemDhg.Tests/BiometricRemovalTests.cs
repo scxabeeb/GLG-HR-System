@@ -10,6 +10,11 @@ using Xunit;
 public class BiometricRemovalTests
 {
     [Fact]
+    public void AllFingerprintRemovalStillRequiresOneEmployeePin()
+    {
+        Assert.Equal("DATA DELETE FINGERTMP PIN=7", ZkEmployeeCommands.Payload(new() { Pin="7",BiometricType=1,DeleteTemplate=true }));
+    }
+    [Fact]
     public void FingerprintDeletionAlwaysNamesOnePinAndSlot()
     {
         var command = new ZkDeviceCommand { Pin = "7", FingerSlot = 4, DeleteTemplate = true };

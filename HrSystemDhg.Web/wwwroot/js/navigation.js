@@ -69,10 +69,11 @@
         const visible = mobile ? open : !document.body.classList.contains('nav-desktop-hidden');
         document.querySelectorAll('.menu-toggle,[data-nav-toggle]').forEach(button => {
             button.setAttribute('aria-expanded', String(visible));
-            button.setAttribute('aria-label', visible ? 'Hide side menu' : 'Show side menu');
-            if (button.hasAttribute('data-nav-toggle')) button.textContent = visible ? 'Hide side menu' : 'Show side menu';
+            const label = mobile ? visible ? 'Hide side menu' : 'Show side menu' : visible ? 'Collapse side menu' : 'Expand side menu';
+            button.setAttribute('aria-label', label);
+            if (button.hasAttribute('data-nav-toggle')) button.textContent = label;
         });
-        sidebar.inert = !visible;
+        sidebar.inert = mobile && !visible;
         const main = document.getElementById('main-content');
         if (main) main.inert = mobile && open;
     }
@@ -86,6 +87,20 @@
     };
     addEventListener('resize', syncMenu);
     syncMenu();
+    sidebar.querySelectorAll('nav > details.nav-group > summary, .nav-hubs a').forEach(control => {
+        const label = control.textContent.trim().replace(/\s+/g, ' ');
+        control.setAttribute('title', label);
+        control.setAttribute('aria-label', label);
+    });
+    sidebar.addEventListener('click', event => {
+        const summary = event.target.closest('nav > details.nav-group > summary');
+        if (!summary || matchMedia('(max-width:760px)').matches || !document.body.classList.contains('nav-desktop-hidden')) return;
+        event.preventDefault();
+        document.body.classList.remove('nav-desktop-hidden');
+        try { localStorage.setItem('dhg-sidebar-hidden', 'false'); } catch {}
+        summary.parentElement.open = true;
+        syncMenu();
+    });
     document.addEventListener('keydown', event => {
         if (event.key === 'Escape' && document.body.classList.contains('nav-open')) {
             window.toggleNavigation();

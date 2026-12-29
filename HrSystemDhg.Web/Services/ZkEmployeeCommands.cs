@@ -6,7 +6,7 @@ namespace HrSystemDhg.Web.Services;
 
 public static class ZkEmployeeCommands
 {
-    public static string Label(ZkDeviceCommand command) => command.DeleteTemplate ? command.FingerSlot.HasValue ? $"Delete fingerprint slot {command.FingerSlot + 1}" : "Delete saved face" : command.BiometricType == 8 ? "Palm print enrollment" : command.BiometricType == 6 ? "Palm vein enrollment" : command.BiometricType == 9 ? "Visible-light face enrollment" : command.BiometricType == 2 ? "Face enrollment" : command.FingerSlot.HasValue ? "Fingerprint enrollment" : "Employee sync";
+    public static string Label(ZkDeviceCommand command) => command.DeleteTemplate ? command.FingerSlot.HasValue ? $"Delete fingerprint slot {command.FingerSlot + 1}" : command.BiometricType == 1 ? "Delete employee fingerprints" : "Delete saved face" : command.BiometricType == 8 ? "Palm print enrollment" : command.BiometricType == 6 ? "Palm vein enrollment" : command.BiometricType == 9 ? "Visible-light face enrollment" : command.BiometricType == 2 ? "Face enrollment" : command.FingerSlot.HasValue ? "Fingerprint enrollment" : "Employee sync";
 
     public static string Status(ZkDeviceCommand command) => command.Result switch
     {
@@ -34,6 +34,8 @@ public static class ZkEmployeeCommands
             return $"DATA DELETE FINGERTMP PIN={command.Pin}\tFID={slot}";
         if (command.FingerSlot == null && command.BiometricType == 2)
             return $"DATA DELETE FACE PIN={command.Pin}";
+        if (command.FingerSlot == null && command.BiometricType == 1)
+            return $"DATA DELETE FINGERTMP PIN={command.Pin}";
         throw new InvalidOperationException("Select one fingerprint slot or the employee's saved face.");
     }
 

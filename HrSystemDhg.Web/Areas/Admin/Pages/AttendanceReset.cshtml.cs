@@ -13,9 +13,19 @@ public class AttendanceResetModel(HrDbContext db, IWebHostEnvironment env) : Pag
     AttendanceHistoryReset Reset => new(db, env);
     string Actor => User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)!.Value;
     public Dictionary<string, JsonElement> Tables = [];
+    public List<HrSystemDhg.Web.Models.ZkDevice> Devices = [];
     [BindProperty(SupportsGet = true)] public Guid? BackupId { get; set; }
     [BindProperty] public string? Confirmation { get; set; }
-    public async Task OnGetAsync() => Tables = await Reset.SnapshotAsync();
+    public async Task OnGetAsync() { Tables = await Reset.SnapshotAsync(); Devices = await Microsoft.EntityFrameworkCore.EntityFrameworkQueryableExtensions.ToListAsync(db.ZkDevices.Where(d=>d.PushSerial!=null && d.PushAddress!=null)); }
+    public async Task<IActionResult> OnPostTerminalBiometricsAsync(int deviceId)
+    {
+        if(Confirmation!="REMOVE TERMINAL BIOMETRICS" || BackupId==null) ModelState.AddModelError("", "Create a backup and type REMOVE TERMINAL BIOMETRICS exactly.");
+        if(!ModelState.IsValid){await OnGetAsync();return Page();}
+        try {await Reset.RemoveEmployeeBiometricsAsync(BackupId!.Value,deviceId,Actor);}
+        catch(InvalidOperationException error){ModelState.AddModelError("",error.Message);await OnGetAsync();return Page();}
+        TempData["Result"]="Fingerprint and face removal commands queued for the backed-up employee PINs only. Verify the terminal responses before clearing ERP history.";
+        return RedirectToPage(new{BackupId});
+    }
     public async Task<IActionResult> OnPostBackupAsync() => RedirectToPage(new { BackupId = (await Reset.CreateAsync(Actor)).Id });
     public async Task<IActionResult> OnGetDownloadAsync(Guid id)
     {

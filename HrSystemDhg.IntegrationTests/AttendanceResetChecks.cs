@@ -31,6 +31,13 @@ public static class AttendanceResetChecks
             try { await reset.ResetAsync(backup.Id,"fixture-admin"); throw new Exception("Stale backup was accepted"); }
             catch(InvalidOperationException){check(await db.ZkPunchs.CountAsync()==2,"stale attendance backup cannot delete changed records");}
             backup=await reset.CreateAsync("fixture-admin");
+            device.LastPushSeenUtc=DateTime.UtcNow;
+            await db.ZkDeviceCommands.ExecuteUpdateAsync(s=>s.SetProperty(c=>c.ExpiresUtc,DateTime.UtcNow.AddMinutes(-1)));
+            await db.SaveChangesAsync();
+            backup=await reset.CreateAsync("fixture-admin");
+            await reset.RemoveEmployeeBiometricsAsync(backup.Id,device.Id,"fixture-admin");
+            check(await db.ZkDeviceCommands.CountAsync(c=>c.DeleteTemplate)==6 && await db.Employees.CountAsync()==3,"biometric reset queues six PIN-scoped removal commands and retains profiles");
+            backup=await reset.CreateAsync("fixture-admin");
             await reset.ResetAsync(backup.Id,"fixture-admin");db.ChangeTracker.Clear();
             check(await db.Employees.CountAsync()==3 && await db.SalaryVersions.CountAsync()==1 && await db.ZkDevices.CountAsync()==1,"attendance reset preserves employees, salaries and device pairing");
             check(!await db.AttendanceDays.AnyAsync() && !await db.ZkPunchs.AnyAsync() && !await db.ZkDeviceCommands.AnyAsync(),"attendance-only reset clears punches, daily records and enrollment commands");

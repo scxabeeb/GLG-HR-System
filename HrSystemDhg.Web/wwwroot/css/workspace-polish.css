@@ -170,8 +170,20 @@
 /* Desktop navigation can give dense registers the full workspace width. */
 @media(min-width:761px){
     .civic-shell .menu-toggle{display:inline-flex;align-items:center;justify-content:center;min-width:36px;min-height:36px;padding:8px}
-    .civic-shell.nav-desktop-hidden #workspace-nav{transform:translateX(-100%);visibility:hidden;pointer-events:none}
-    .civic-shell.nav-desktop-hidden main{margin-left:0}
+    .civic-shell.nav-desktop-hidden #workspace-nav{width:72px;padding:22px 10px;transform:none;visibility:visible;pointer-events:auto}
+    .civic-shell.nav-desktop-hidden main{margin-left:72px}
+    .nav-desktop-hidden #workspace-nav .brand{padding:0 0 20px;justify-content:center}
+    .nav-desktop-hidden #workspace-nav .brand-logo{width:40px;height:40px;flex-shrink:0}
+    .nav-desktop-hidden #workspace-nav :is(.brand-copy,.nav-tools,.nav-search,#nav-no-results,footer){display:none}
+    .nav-desktop-hidden #workspace-nav nav{margin-top:18px}
+    .nav-desktop-hidden #workspace-nav nav>.nav-group{margin:7px 0}
+    .nav-desktop-hidden #workspace-nav nav>.nav-group>summary{font-size:0;justify-content:center;padding:12px 0;gap:0}
+    .nav-desktop-hidden #workspace-nav nav>.nav-group>summary::after{display:none}
+    .nav-desktop-hidden #workspace-nav nav>.nav-group>:not(summary){display:none}
+    .nav-desktop-hidden #workspace-nav .nav-hubs{display:grid;margin-top:20px;padding-top:12px}
+    .nav-desktop-hidden #workspace-nav .nav-hubs a{font-size:0;display:flex;justify-content:center;align-items:center;padding:12px 0;margin:3px 0;min-height:44px}
+    #workspace-nav .nav-hubs svg{width:19px;height:19px;flex-shrink:0}
+    #workspace-nav .nav-hubs a{display:flex;gap:9px;align-items:center}
 }
 #attendance-daily .workspace-list-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
 #attendance-daily .attendance-register .attendance-table{width:100%;min-width:850px;table-layout:fixed}
@@ -218,3 +230,5 @@
 .biometric-confirm{display:flex;align-items:flex-start;gap:10px;font-size:12px;margin:16px 0}.biometric-confirm input{margin:3px 0 0;flex-shrink:0}
 [data-theme=dark] .biometric-removal>summary{color:#ffb4b8}
 @media(max-width:760px){.biometric-workspace{padding:15px}.biometric-workspace>.grid,.biometric-removal .grid{grid-template-columns:1fr}}
+#workspace-nav .nav-hubs svg{width:19px;height:19px;flex-shrink:0}
+#workspace-nav .nav-hubs a{display:flex;gap:9px;align-items:center}

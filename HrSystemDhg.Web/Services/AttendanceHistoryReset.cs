@@ -53,4 +53,29 @@ public sealed class AttendanceHistoryReset(HrDbContext db, IWebHostEnvironment e
         db.AuditLogs.Add(new() { Actor = actor, Action = $"Attendance-only reset; private backup {id:N}. Employee profiles, accounts, salaries, payroll, leave, device pairing and audit history retained. Terminal templates unchanged." });
         await db.SaveChangesAsync(); await tx.CommitAsync();
     }
+
+    public async Task RemoveEmployeeBiometricsAsync(Guid backupId, int deviceId, string actor)
+    {
+        var backup = await ReadAsync(backupId, actor) ?? throw new InvalidOperationException("Create a fresh backup first.");
+        if (DateTime.UtcNow - backup.CreatedUtc > TimeSpan.FromMinutes(15)) throw new InvalidOperationException("Create a fresh backup first.");
+        await using var tx = await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable);
+        var employees = await db.Employees.IgnoreQueryFilters().OrderBy(e => e.Id).ToListAsync();
+        var savedIds = backup.Tables["Employees retained"].EnumerateArray().Select(e => e.GetProperty("Id").GetInt32()).Order().ToArray();
+        if (!savedIds.SequenceEqual(employees.Select(e => e.Id)) || employees.Count is < 1 or > 20 || employees.Any(e => !ZkEmployeeCommands.ValidPin(e.ZkPin)))
+            throw new InvalidOperationException("Employee selection changed or contains invalid PINs. Review a fresh backup. At most 20 employee profiles can be reset together.");
+        var device = await db.ZkDevices.SingleOrDefaultAsync(d => d.Id == deviceId && d.PushSerial != null && d.PushAddress != null);
+        var now = DateTime.UtcNow;
+        if (device == null || device.LastPushSeenUtc == null || device.LastPushSeenUtc < now.AddMinutes(-5)) throw new InvalidOperationException("Select an online paired terminal.");
+        if (await db.ZkDeviceCommands.AnyAsync(c => c.DeviceId == deviceId && c.Serial == device.PushSerial && c.Address == device.PushAddress && c.Result == null && c.ExpiresUtc > now))
+            throw new InvalidOperationException("The terminal has a pending command. Wait for it to finish or expire before retrying.");
+        foreach (var employee in employees)
+        foreach (var type in new[] { 1, 2 })
+        {
+            var command = new ZkDeviceCommand { DeviceId = device.Id, Serial = device.PushSerial!, Address = device.PushAddress!, Pin = employee.ZkPin!,
+                DeleteTemplate = true, BiometricType = type, ExpiresUtc = now.AddMinutes(10) };
+            db.ZkDeviceCommands.Add(command);
+        }
+        db.AuditLogs.Add(new() { Actor = actor, Action = $"Admin requested per-employee fingerprint/face removal on device {deviceId}, PINs {string.Join(",", employees.Select(e=>e.ZkPin))}; backup {backupId:N}. Employee profiles and attendance retained." });
+        await db.SaveChangesAsync(); await tx.CommitAsync();
+    }
 }
