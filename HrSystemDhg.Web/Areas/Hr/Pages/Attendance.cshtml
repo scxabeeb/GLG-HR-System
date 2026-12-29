@@ -21,7 +21,7 @@
 <a href="#attendance-review" data-workspace-link>Corrections &amp; device mapping</a>
 </nav>
 <section id="attendance-daily" data-workspace-panel aria-label="Daily attendance"><section class="card workspace-list">
-    <header class="workspace-list-heading"><h2>Daily attendance</h2><small>@Model.Paging.TotalRecords matching records</small></header>
+    <header class="workspace-list-heading"><div><h2>Daily attendance</h2><small>@Model.Paging.TotalRecords matching records · East Africa Time</small></div><button type="button" class="secondary no-print" data-nav-toggle aria-controls="workspace-nav" onclick="toggleNavigation()">Hide side menu</button></header>
     <form method="get" asp-fragment="attendance-daily" class="attendance-filter-form">
         <label>Employee<select asp-for="EmployeeFilter"><option value="">All employees</option>@foreach(var employee in Model.Employees){<option value="@employee.Id">@employee.EmployeeNumber · @employee.FullName</option>}</select></label>
         <label>From<input asp-for="From" type="date" /></label><label>To<input asp-for="To" type="date" /></label>
@@ -31,30 +31,29 @@
     @if (Model.Items.Count == 0) { <p>No attendance summaries match this employee and date range.</p> }
     else
     {
-        <div class="table-scroll">
-            <table class="workspace-table">
-                <thead><tr><th>Employee</th><th>Date</th><th>Recorded scans (EAT)</th><th>Valid check-in (EAT)</th><th>Valid check-out (EAT)</th><th>Worked / required</th><th>Late / early</th><th>Missing minutes</th><th>Status</th></tr></thead>
+        <div class="table-scroll attendance-register">
+            <table class="workspace-table attendance-table">
+                <thead><tr><th>Employee</th><th>Work date</th><th>Recorded scans · EAT</th><th>Valid attendance</th><th>Working hours</th><th>Minutes</th><th>Status &amp; details</th></tr></thead>
                 <tbody>
                 @foreach (var day in Model.Items)
                 {
                     var tone = day.Status switch { "Present" => "status-positive", "Absent" => "status-negative", "Late" or "Short hours" or "Incomplete punch" => "status-warning", _ => "" };
                     <tr>
-                        <th scope="row">@Model.Names.GetValueOrDefault(day.EmployeeId)</th>
+                        <th scope="row">@Model.Names.GetValueOrDefault(day.EmployeeId)<small class="attendance-status-message">@Model.Employees.FirstOrDefault(e=>e.Id==day.EmployeeId)?.EmployeeNumber</small></th>
                         <td>@day.Date.ToString("dd MMM yyyy")</td>
                         <td>@if(Model.Scans.TryGetValue((day.EmployeeId, day.Date.Date), out var scans)){
                             @if(Model.ScanStatuses.TryGetValue((day.EmployeeId, day.Date.Date), out var scanStatus)){
                                 var scanTone = scanStatus.Status == "On time" ? "status-positive" : scanStatus.Status == "Outside check-in window" ? "status-negative" : "status-warning";
                                 <span class="badge @scanTone" title="@scanStatus.Detail">@scanStatus.Status</span>
                             }
-                            <strong>First: @scans.First.ToString("hh:mm:ss tt")</strong>
+                            <strong class="scan-first">First: @scans.First.ToString("hh:mm:ss tt")</strong>
                             @if(scans.Count > 1){<small class="attendance-status-message">Latest: @scans.Last.ToString("hh:mm:ss tt")</small>}
-                            <small class="attendance-status-message">@scans.Count scan(s) · recorded regardless of attendance windows</small>
+                            <small class="attendance-status-message">@scans.Count recorded scan(s)</small>
                         }else{<span>—</span>}</td>
-                        <td>@(day.FirstIn?.ToString("hh:mm tt") ?? "—")</td>
-                        <td>@(day.LastOut?.ToString("hh:mm tt") ?? "—")</td>
-                        <td>@HrSystemDhg.Web.Pages.Hr.AttendanceModel.HoursAndMinutes(day.WorkedHours) / @HrSystemDhg.Web.Pages.Hr.AttendanceModel.HoursAndMinutes(day.ExpectedHours)</td>
-                        <td>@day.LateMinutes / @day.EarlyMinutes min</td><td>@day.MissingMinutes min</td>
-                        <td><span class="badge @tone">@day.Status</span>@if(!string.IsNullOrWhiteSpace(day.StatusMessage)){<small class="attendance-status-message">@day.StatusMessage</small>}@if (day.IsCorrected) { <small> · Corrected</small> }</td>
+                        <td><span class="attendance-pair"><small>In</small> @(day.FirstIn?.ToString("hh:mm tt") ?? "—")</span><span class="attendance-pair"><small>Out</small> @(day.LastOut?.ToString("hh:mm tt") ?? "—")</span></td>
+                        <td><strong>@HrSystemDhg.Web.Pages.Hr.AttendanceModel.HoursAndMinutes(day.WorkedHours)</strong><small class="attendance-status-message">of @HrSystemDhg.Web.Pages.Hr.AttendanceModel.HoursAndMinutes(day.ExpectedHours) required</small></td>
+                        <td><strong>@day.MissingMinutes missing</strong><small class="attendance-status-message">Late @day.LateMinutes · Early @day.EarlyMinutes</small></td>
+                        <td><span class="badge @tone">@day.Status</span><details class="attendance-row-details"><summary>View details</summary>@if(!string.IsNullOrWhiteSpace(day.StatusMessage)){<p>@day.StatusMessage</p>}@if(Model.ScanStatuses.TryGetValue((day.EmployeeId,day.Date.Date),out var explanation)){<p>@explanation.Detail</p>}@if(day.IsCorrected){<p>Audited attendance correction applied.</p>}</details></td>
                     </tr>
                 }
                 </tbody>

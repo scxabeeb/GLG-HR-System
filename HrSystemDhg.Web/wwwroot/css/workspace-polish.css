@@ -167,3 +167,28 @@
     .civic-shell input:not([type=checkbox],[type=radio],[type=hidden]), .civic-shell select, .civic-shell textarea,
     .civic-auth .auth-field input { font-size: 16px; }
 }
+/* Desktop navigation can give dense registers the full workspace width. */
+@media(min-width:761px){
+    .civic-shell .menu-toggle{display:inline-flex;align-items:center;justify-content:center;min-width:36px;min-height:36px;padding:8px}
+    .civic-shell.nav-desktop-hidden #workspace-nav{transform:translateX(-100%);visibility:hidden;pointer-events:none}
+    .civic-shell.nav-desktop-hidden main{margin-left:0}
+}
+#attendance-daily .workspace-list-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+#attendance-daily .attendance-register .attendance-table{width:100%;min-width:850px;table-layout:fixed}
+#attendance-daily .attendance-table th,#attendance-daily .attendance-table td{padding:13px 10px;white-space:normal;overflow-wrap:anywhere;vertical-align:top;font-size:12px;line-height:1.5}
+#attendance-daily .attendance-table thead th{font-size:10px;letter-spacing:.04em}
+#attendance-daily .attendance-table th:nth-child(1){width:18%}
+#attendance-daily .attendance-table th:nth-child(2){width:10%}
+#attendance-daily .attendance-table th:nth-child(3){width:20%}
+#attendance-daily .attendance-table th:nth-child(4){width:12%}
+#attendance-daily .attendance-table th:nth-child(5){width:12%}
+#attendance-daily .attendance-table th:nth-child(6){width:12%}
+#attendance-daily .attendance-table th:nth-child(7){width:16%}
+#attendance-daily .attendance-table .badge{max-width:100%;white-space:normal;font-size:10px;line-height:1.4;padding:4px 7px;margin-bottom:5px}
+#attendance-daily .attendance-table .scan-first{display:block;font-size:12px}
+#attendance-daily .attendance-status-message{display:block;font-size:11px;line-height:1.5;margin-top:3px}
+#attendance-daily .attendance-pair{display:block;white-space:nowrap;font-variant-numeric:tabular-nums}
+#attendance-daily .attendance-pair small{display:inline-block;min-width:25px;opacity:.75}
+#attendance-daily .attendance-row-details{margin:6px 0 0}
+#attendance-daily .attendance-row-details summary{font-size:11px;margin:0}
+#attendance-daily .attendance-row-details p{font-size:11px;line-height:1.6;margin:8px 0}
