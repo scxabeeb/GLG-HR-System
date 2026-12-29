@@ -33,7 +33,7 @@
     {
         <div class="table-scroll">
             <table class="workspace-table">
-                <thead><tr><th>Employee</th><th>Date</th><th>Time in (EAT)</th><th>Time out (EAT)</th><th>Worked / required</th><th>Late / early</th><th>Missing minutes</th><th>Status</th></tr></thead>
+                <thead><tr><th>Employee</th><th>Date</th><th>Recorded scans (EAT)</th><th>Valid check-in (EAT)</th><th>Valid check-out (EAT)</th><th>Worked / required</th><th>Late / early</th><th>Missing minutes</th><th>Status</th></tr></thead>
                 <tbody>
                 @foreach (var day in Model.Items)
                 {
@@ -41,6 +41,11 @@
                     <tr>
                         <th scope="row">@Model.Names.GetValueOrDefault(day.EmployeeId)</th>
                         <td>@day.Date.ToString("dd MMM yyyy")</td>
+                        <td>@if(Model.Scans.TryGetValue((day.EmployeeId, day.Date.Date), out var scans)){
+                            <strong>First: @scans.First.ToString("hh:mm:ss tt")</strong>
+                            @if(scans.Count > 1){<small class="attendance-status-message">Latest: @scans.Last.ToString("hh:mm:ss tt")</small>}
+                            <small class="attendance-status-message">@scans.Count scan(s) · recorded regardless of attendance windows</small>
+                        }else{<span>—</span>}</td>
                         <td>@(day.FirstIn?.ToString("hh:mm tt") ?? "—")</td>
                         <td>@(day.LastOut?.ToString("hh:mm tt") ?? "—")</td>
                         <td>@HrSystemDhg.Web.Pages.Hr.AttendanceModel.HoursAndMinutes(day.WorkedHours) / @HrSystemDhg.Web.Pages.Hr.AttendanceModel.HoursAndMinutes(day.ExpectedHours)</td>

@@ -26,6 +26,8 @@ public class AttendanceModel(HrDbContext db, AttendanceService attendance, Calen
     public ListPager Paging { get; private set; }=new("20",1,0);
     public string PageLink(int number)=>(Url.Page("./Attendance",new{From=From.ToString("yyyy-MM-dd"),To=To.ToString("yyyy-MM-dd"),EmployeeFilter,RowsPerPage,PageNumber=number})??"")+"#attendance-daily";
     public List<AttendanceDay> Items = [];
+    public sealed record RecordedScans(DateTime First, DateTime Last, int Count);
+    public Dictionary<(int EmployeeId, DateTime Date), RecordedScans> Scans = [];
     public List<Employee> Employees = [];
     public List<ZkDevice> Devices = [];
     public List<string> Unmapped = [];
@@ -51,6 +53,19 @@ public class AttendanceModel(HrDbContext db, AttendanceService attendance, Calen
         var page=filtered.OrderByDescending(x=>x.Date).ThenBy(x=>x.EmployeeId).ThenBy(x=>x.Id).Skip(Paging.Skip).AsQueryable();
         if(Paging.Size.HasValue)page=page.Take(Paging.Size.Value);
         Items=await page.ToListAsync();
+        if (Items.Count > 0)
+        {
+            var ids = Items.Select(x => x.EmployeeId).Distinct().ToArray();
+            var start = Items.Min(x => x.Date).Date;
+            var end = Items.Max(x => x.Date).Date.AddDays(1);
+            var recorded = await (from punch in db.ZkPunchs.AsNoTracking()
+                join employee in db.Employees on punch.Pin equals employee.ZkPin
+                where ids.Contains(employee.Id) && punch.PunchTime >= start && punch.PunchTime < end
+                group punch by new { EmployeeId = employee.Id, Date = punch.PunchTime.Date } into scans
+                select new { scans.Key.EmployeeId, scans.Key.Date, First = scans.Min(x => x.PunchTime),
+                    Last = scans.Max(x => x.PunchTime), Count = scans.Count() }).ToListAsync();
+            Scans = recorded.ToDictionary(x => (x.EmployeeId, x.Date), x => new RecordedScans(x.First, x.Last, x.Count));
+        }
         if (!db.Scoped)
             Unmapped = await db.ZkPunchs.Where(x => !db.Employees.Any(e => e.ZkPin == x.Pin)).Select(x => x.Pin).Distinct().ToListAsync();
     }
