@@ -27,6 +27,7 @@ public static class EnrollmentMonitor
         return rows.Select(row => (object)new {
             id = row.Command.Id, employee = row.Employee, device = row.Device, pin = row.Command.Pin,
             method = ZkEmployeeCommands.Label(row.Command), stage = Stage(row.Command, now),
+            deletion = row.Command.DeleteTemplate,
             message = ZkEmployeeCommands.Status(row.Command),
             remaining = Math.Max(0, (int)Math.Ceiling((row.Command.ExpiresUtc - now).TotalSeconds)),
             result = row.Command.Result

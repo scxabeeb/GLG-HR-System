@@ -5,6 +5,7 @@
 @{ ViewData["Title"] = "Attendance devices"; }
 <div class="eyebrow">ADMINISTRATION / ATTENDANCE</div>
 <h1>Attendance devices</h1>
+@if(User.IsInRole("Admin")){<p><a class="button secondary" asp-page="./AttendanceReset">Back up / clear attendance history</a></p>}
 
 
 <p>Register one terminal for each branch or location. All paired terminals upload into the shared attendance register. Use a unique employee PIN consistently on every terminal.</p>
@@ -124,8 +125,8 @@
         }
         @if (device.PushSerial != null)
         {
-            <form method="post" asp-page-handler="Employee" asp-route-id="@device.Id">
-                <h3>Employee sync and biometric enrollment</h3>
+            <form method="post" asp-page-handler="Employee" asp-route-id="@device.Id" class="biometric-workspace">
+                <header class="biometric-heading"><span class="biometric-step">1</span><div><h3>Employee &amp; enrollment</h3><p>Send the employee profile first, then choose the biometric to enroll.</p></div></header>
                 <p>Assign a unique ZKTeco PIN when registering the employee in HR. Send the profile to create or update a normal user on the terminal. Confirm the PIN belongs to that employee on the terminal before sending.</p>
                 <div class="grid">
                     <label>Employee
@@ -143,8 +144,7 @@
                         </select>
                     </label>
                 </div>
-                <button name="operation" value="sync">Send employee to terminal</button>
-                <button name="operation" value="enroll" class="secondary">Start fingerprint enrollment</button>
+                <div class="actions"><button name="operation" value="sync" class="secondary">Send employee profile</button><button name="operation" value="enroll">Start fingerprint enrollment</button></div>
                 <details class="card"><summary>Face enrollment (compatible terminals)</summary>
                     <p>K40 Pro has no face camera. Use this only with a face-capable terminal. The employee must stand in front of that terminal; uploading a profile photo does not enroll a biometric face.</p>
                     <label>Face technology<select name="faceType"><option value="9">Visible-light face</option><option value="2">Infrared face</option></select></label>
@@ -162,6 +162,22 @@
                 <p>Wait for the profile to be acknowledged before enrolling a new terminal user. Have the employee stand at the reader and follow its prompts.</p>
             </form>
             <partial name="/Pages/Shared/_EnrollmentMonitor.cshtml" model="@(new EnrollmentMonitor.Panel(Url.Page(null, "EnrollmentStatus", new { deviceId = device.Id })!))" />
+            @if(User.IsInRole("Admin")){
+            <details class="biometric-removal"><summary>Admin · remove a saved fingerprint or face</summary>
+                <form method="post" asp-page-handler="DeleteBiometric" asp-route-id="@device.Id" onsubmit="return confirm('Remove the selected saved biometric from this terminal? The employee must enroll it again. Attendance history will remain.');">
+                    <h3>Remove saved biometric</h3>
+                    <p>This sends a deletion command to <strong>@device.Name</strong>. It removes one fingerprint slot or the selected employee’s saved face only. The employee profile, other fingerprints and attendance records are preserved. Device firmware must support the command.</p>
+                    <div class="grid"><label>Employee<select name="employeeId" required><option value="">Select employee</option>@foreach(var employee in Model.Employees){<option value="@employee.Id">@employee.FullName · PIN @employee.ZkPin</option>}</select></label>
+                    <label>Biometric to remove<select name="method" required><option value="fingerprint">One fingerprint slot</option><option value="face">Saved face</option></select></label>
+                    <label>Fingerprint slot (fingerprints only)<select name="fingerSlot">@for(var slot=0;slot<10;slot++){<option value="@slot">Slot @(slot+1)</option>}</select></label>
+                    <label>Type employee PIN to confirm<input name="confirmPin" inputmode="numeric" maxlength="9" required autocomplete="off" /></label></div>
+                    <label>Reason<textarea name="reason" minlength="8" maxlength="500" rows="2" required placeholder="Explain why this saved biometric needs removal"></textarea></label>
+                    <label class="biometric-confirm"><input type="checkbox" name="confirmDelete" value="true" required /> I confirm the employee, terminal and biometric above. This biometric must be enrolled again after deletion.</label>
+                    <button type="submit" class="secondary">Request biometric deletion</button>
+                    <p class="hint">Wait for the live deletion response, verify the template is absent on the terminal, then start a fresh enrollment above.</p>
+                </form>
+            </details>
+            }
             <details><summary>Profile and command history</summary><p class="hint">Command responses are not enrollment confirmations. Acknowledgement only means the reader accepted/replied to the request. Complete fingerprint, face or palm capture on the reader, then verify using that biometric. Refreshing this page does not enroll anyone.</p>
             @foreach (var command in Model.Commands.Where(c => c.DeviceId == device.Id))
             {

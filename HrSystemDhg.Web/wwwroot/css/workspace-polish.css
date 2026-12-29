@@ -206,3 +206,15 @@
 [data-theme=dark] .enrollment-request[data-stage=waiting-user] .enrollment-stage,[data-theme=dark] .enrollment-request[data-stage=queued] .enrollment-stage{color:#a5c9ff}
 .enrollment-request[data-stage=failed] .enrollment-stage,.enrollment-request[data-stage=expired] .enrollment-stage{color:#b33b40}
 [data-theme=dark] .enrollment-request[data-stage=failed] .enrollment-stage,[data-theme=dark] .enrollment-request[data-stage=expired] .enrollment-stage{color:#ffb4b8}
+.biometric-workspace{margin:24px 0;padding:20px;border:1px solid var(--portal-line);border-radius:14px;background:var(--portal-paper)}
+.biometric-heading{display:flex;align-items:flex-start;gap:12px;background:none;padding:0;box-shadow:none;margin-bottom:16px}
+.biometric-heading h3{margin:0;font-size:17px}.biometric-heading p{font-size:12px;margin:5px 0 0}
+.biometric-step{display:grid;place-items:center;flex-shrink:0;width:32px;height:32px;border-radius:9px;background:var(--portal-blue);color:white;font-weight:700}
+.biometric-workspace>.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.biometric-workspace>.actions{margin:16px 0}
+.biometric-workspace>details.card{margin:12px 0;padding:14px;box-shadow:none}
+.biometric-removal{border:1px solid #c87777;border-radius:12px;padding:15px 18px;margin:20px 0}
+.biometric-removal>summary{color:#a92f3c;font-size:13px}.biometric-removal p{font-size:12px;line-height:1.7}
+.biometric-removal form{margin-top:20px}.biometric-removal .grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+.biometric-confirm{display:flex;align-items:flex-start;gap:10px;font-size:12px;margin:16px 0}.biometric-confirm input{margin:3px 0 0;flex-shrink:0}
+[data-theme=dark] .biometric-removal>summary{color:#ffb4b8}
+@media(max-width:760px){.biometric-workspace{padding:15px}.biometric-workspace>.grid,.biometric-removal .grid{grid-template-columns:1fr}}

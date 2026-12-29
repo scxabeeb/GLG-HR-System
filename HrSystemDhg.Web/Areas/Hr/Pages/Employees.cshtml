@@ -111,7 +111,7 @@
                                 <p>Terminal User ID @(employee.ZkPin ?? "Unassigned")</p><p class="hint">Sending an employee or refreshing this page does not enroll a biometric. Complete capture on the reader and verify a real fingerprint/face scan. Command acknowledgement alone is not confirmation.</p>
                                 @if (Model.Terminals.Count > 0 && ZkEmployeeCommands.ValidPin(employee.ZkPin))
                                 {
-                                    <form method="post" asp-page-handler="Terminal" asp-route-employeeId="@employee.Id">
+                                    <form method="post" asp-page-handler="Terminal" asp-route-employeeId="@employee.Id" class="biometric-workspace">
                                         <input type="hidden" name="Search" value="@Model.Search"/><input type="hidden" name="Department" value="@Model.Department"/><input type="hidden" name="StatusFilter" value="@Model.StatusFilter"/><input type="hidden" name="RowsPerPage" value="@Model.RowsPerPage"/><input type="hidden" name="PageNumber" value="@Model.PageNumber"/>
                                         <label>Terminal<select name="terminalId" required>
                                             @foreach (var terminal in Model.Terminals) { <option value="@terminal.Id">@terminal.Name</option> }
@@ -130,6 +130,7 @@
                 </details>
                                     </form>
                                     <partial name="/Pages/Shared/_EnrollmentMonitor.cshtml" model="@(new EnrollmentMonitor.Panel(Url.Page(null, "EnrollmentStatus", new { employeeId = employee.Id })!))" />
+                                    @if(User.IsInRole("Admin")){<p><a asp-area="Admin" asp-page="/Devices" asp-fragment="@($"device-{Model.Terminals[0].Id}")">Manage terminal · remove a saved fingerprint or face</a></p>}
                                     <details><summary>Profile and command history</summary>
                                     @foreach (var command in Model.Commands[employee.ZkPin!])
                                     {

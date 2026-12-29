@@ -55,6 +55,11 @@ if (!cs.Contains("dhg_integration", StringComparison.OrdinalIgnoreCase))
 var options = new DbContextOptionsBuilder<HrDbContext>().UseMySql(cs, new MySqlServerVersion(new Version(8, 0, 0))).Options;
 await using var db = new HrDbContext(options);
 await db.Database.MigrateAsync();
+if (Environment.GetEnvironmentVariable("DHG_ATTENDANCE_RESET_CHECK") == "1")
+{
+    await AttendanceResetChecks.RunAsync(db, Check);
+    return;
+}
 var suffix = Guid.NewGuid().ToString("N")[..8];
 var b = new Branch
 {

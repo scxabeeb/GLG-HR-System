@@ -1,6 +1,6 @@
 @model HrSystemDhg.Web.Services.EnrollmentMonitor.Panel
 <section class="enrollment-monitor" data-enrollment-monitor data-status-url="@Model.Url" aria-label="Live biometric enrollment status">
-    <header><div><h3>Live enrollment status</h3><small>Updates every 5 seconds while this page is visible</small></div><button type="button" class="secondary" data-enrollment-refresh>Refresh status</button></header>
+    <header><div><h3>Live biometric status</h3><small>Enrollment &amp; removal · updates every 5 seconds</small></div><button type="button" class="secondary" data-enrollment-refresh>Refresh status</button></header>
     <p class="hint">Start enrollment above. The employee captures their fingerprint or face at the terminal. This page shows command delivery and responses; it cannot display the terminal camera or independently verify a saved biometric.</p>
     <p role="status" data-enrollment-summary>Loading enrollment requests…</p>
     <div data-enrollment-items></div>

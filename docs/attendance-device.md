@@ -70,6 +70,12 @@ The Windows package includes **Show computer IP.cmd**, which lists current priva
 
 **Button-based setup:** open `Open Windows setup.cmd` from the Windows ZIP. The setup window provides **Scan computer IP**, **Use selected IP**, and **Save & start connector** buttons. Select the Ethernet adapter and a downloaded device configuration. The GUI needs Python Tcl/Tk; the existing command-line tools remain available.
 
+### Remove a saved biometric and enroll again
+
+Administrators can open a paired device and expand **Admin · remove a saved fingerprint or face**. Select the employee, one fingerprint slot or saved face, type the matching PIN, enter a reason and confirm. The reader must be online and free of pending commands. The request is audited and expires after three minutes. This sends a narrowly scoped Attendance PUSH `DATA DELETE FINGERTMP PIN=… FID=…` or `DATA DELETE FACE PIN=…`; support must be verified on the device firmware. It never deletes the employee, attendance punches, daily summaries or payroll history. No biometric is deleted merely by opening the form.
+
+Check the live terminal response and the template count on the physical reader before starting a fresh enrollment. A zero response is shown as a terminal acknowledgment, not independent proof of template removal. Fingerprint slots shown as 1–10 correspond to protocol FID 0–9. There is no delete-all-users or delete-all-fingerprints option. Existing enrollment commands keep overwrite disabled.
+
 ### Face enrollment
 
 Admin device configuration and the employee attendance-terminal section offer face enrollment separately from fingerprint enrollment. Send the employee profile first. Select visible-light face (PUSH biometric type 9) or infrared face (type 2), and explicitly confirm the selected hardware supports that technology and remote enrollment. K40 Pro is fingerprint-only; these controls cannot add a face camera to it. Profile pictures are not biometric templates.

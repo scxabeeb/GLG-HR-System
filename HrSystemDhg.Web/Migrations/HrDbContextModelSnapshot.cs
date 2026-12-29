@@ -3265,6 +3265,9 @@ namespace HrSystemDhg.Web.Migrations
                     b.Property<int?>("BiometricType")
                         .HasColumnType("int");
 
+                    b.Property<bool>("DeleteTemplate")
+                        .HasColumnType("tinyint(1)");
+
                     b.Property<int>("DeviceId")
                         .HasColumnType("int");
 

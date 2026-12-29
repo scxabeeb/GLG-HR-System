@@ -21,6 +21,37 @@ public class DevicesModel(HrDbContext db, IWebHostEnvironment env) : PageModel
     public List<Employee> Employees = [];
     public List<ZkDeviceCommand> Commands = [];
 
+    public async Task<IActionResult> OnPostDeleteBiometricAsync(int id, int employeeId, string? method, int fingerSlot, string? confirmPin, string? reason, bool confirmDelete)
+    {
+        if (!User.IsInRole("Admin")) return Forbid();
+        var device = await db.ZkDevices.SingleOrDefaultAsync(d => d.Id == id && d.PushSerial != null && d.PushAddress != null);
+        var employee = await db.Employees.SingleOrDefaultAsync(e => e.Id == employeeId);
+        if (device == null || employee == null) return NotFound();
+        if (!ModelState.IsValid || !confirmDelete || method is not ("fingerprint" or "face") || fingerSlot is < 0 or > 9 ||
+            !ZkEmployeeCommands.ValidPin(employee.ZkPin) || confirmPin?.Trim() != employee.ZkPin ||
+            string.IsNullOrWhiteSpace(reason) || reason.Trim().Length is < 8 or > 500)
+        {
+            TempData["DeviceNotice"] = "Deletion was not queued. Select the employee and biometric, type the matching PIN, confirm removal and enter a reason of 8–500 characters.";
+            return RedirectToPage(null, null, $"device-{id}");
+        }
+        var now = DateTime.UtcNow;
+        await using var transaction = await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable);
+        if (device.LastPushSeenUtc == null || device.LastPushSeenUtc < now.AddMinutes(-5) ||
+            await db.ZkDeviceCommands.AnyAsync(c => c.DeviceId == id && c.Serial == device.PushSerial && c.Address == device.PushAddress && c.Result == null && c.ExpiresUtc > now))
+        {
+            TempData["DeviceNotice"] = "Deletion was not queued. The terminal must be online with no pending commands. Wait for its current request to finish first.";
+            return RedirectToPage(null, null, $"device-{id}");
+        }
+        var command = ZkEmployeeCommands.Create(device, employee, method == "fingerprint" ? fingerSlot : null, method == "face" ? 2 : null);
+        command.DeleteTemplate = true;
+        db.ZkDeviceCommands.Add(command);
+        db.AuditLogs.Add(new() { Actor = User.Identity!.Name!, Action = $"Queued biometric deletion: device {id}, employee {employeeId}, PIN {employee.ZkPin}, {method}, slot {(method == "fingerprint" ? (fingerSlot + 1).ToString() : "face")}. Reason: {reason.Trim()}" });
+        await db.SaveChangesAsync();
+        await transaction.CommitAsync();
+        TempData["DeviceNotice"] = "Biometric deletion requested. Check the live response and confirm removal on the terminal before enrolling again. Employee and attendance history are preserved.";
+        return RedirectToPage(null, null, $"device-{id}");
+    }
+
     public async Task<IActionResult> OnGetEnrollmentStatusAsync(int deviceId)
     {
         Response.Headers.CacheControl = "no-store";

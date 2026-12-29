@@ -15,4 +15,5 @@ public sealed class ZkDeviceCommand
     public DateTime ExpiresUtc { get; set; }
     public DateTime? SentUtc { get; set; }
     public int? Result { get; set; }
+    public bool DeleteTemplate { get; set; }
 }
