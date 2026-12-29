@@ -4,6 +4,13 @@ namespace HrSystemDhg.Web.Services;
 
 public static class AttendanceMinutes
 {
+    public static string RecordedCheckInStatus(WorkRule rule, DateTime scan)
+    {
+        if (!CalendarService.Weekday(rule, scan.Date)) return "Non-working day";
+        if (rule.UsePunchWindows && !CheckIn(rule, scan)) return "Outside check-in window";
+        var onTimeUntil = CalendarService.Window(rule, scan.Date).Start.AddMinutes(rule.GraceMinutes);
+        return scan <= onTimeUntil ? "On time" : "Late";
+    }
     // Device punches are stored as East Africa local wall-clock times, not UTC.
     public static bool CheckIn(WorkRule rule, DateTime time) => time.TimeOfDay >= rule.CheckInFrom && time.TimeOfDay < rule.CheckInUntil.Add(TimeSpan.FromMinutes(1));
     public static bool CheckOut(WorkRule rule, DateTime time) => time.TimeOfDay >= rule.CheckOutFrom && time.TimeOfDay < rule.CheckOutUntil.Add(TimeSpan.FromMinutes(1));

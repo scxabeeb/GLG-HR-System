@@ -42,6 +42,10 @@
                         <th scope="row">@Model.Names.GetValueOrDefault(day.EmployeeId)</th>
                         <td>@day.Date.ToString("dd MMM yyyy")</td>
                         <td>@if(Model.Scans.TryGetValue((day.EmployeeId, day.Date.Date), out var scans)){
+                            @if(Model.ScanStatuses.TryGetValue((day.EmployeeId, day.Date.Date), out var scanStatus)){
+                                var scanTone = scanStatus.Status == "On time" ? "status-positive" : scanStatus.Status == "Outside check-in window" ? "status-negative" : "status-warning";
+                                <span class="badge @scanTone" title="@scanStatus.Detail">@scanStatus.Status</span>
+                            }
                             <strong>First: @scans.First.ToString("hh:mm:ss tt")</strong>
                             @if(scans.Count > 1){<small class="attendance-status-message">Latest: @scans.Last.ToString("hh:mm:ss tt")</small>}
                             <small class="attendance-status-message">@scans.Count scan(s) · recorded regardless of attendance windows</small>

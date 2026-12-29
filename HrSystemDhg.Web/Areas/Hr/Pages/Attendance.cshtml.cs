@@ -28,6 +28,7 @@ public class AttendanceModel(HrDbContext db, AttendanceService attendance, Calen
     public List<AttendanceDay> Items = [];
     public sealed record RecordedScans(DateTime First, DateTime Last, int Count);
     public Dictionary<(int EmployeeId, DateTime Date), RecordedScans> Scans = [];
+    public Dictionary<(int EmployeeId, DateTime Date), (string Status, string Detail)> ScanStatuses = [];
     public List<Employee> Employees = [];
     public List<ZkDevice> Devices = [];
     public List<string> Unmapped = [];
@@ -65,6 +66,25 @@ public class AttendanceModel(HrDbContext db, AttendanceService attendance, Calen
                 select new { scans.Key.EmployeeId, scans.Key.Date, First = scans.Min(x => x.PunchTime),
                     Last = scans.Max(x => x.PunchTime), Count = scans.Count() }).ToListAsync();
             Scans = recorded.ToDictionary(x => (x.EmployeeId, x.Date), x => new RecordedScans(x.First, x.Last, x.Count));
+            foreach (var day in Items)
+            {
+                var key = (day.EmployeeId, day.Date.Date);
+                if (!Scans.TryGetValue(key, out var scans)) continue;
+                try
+                {
+                    var rule = await calendar.RuleAsync(day.EmployeeId, day.Date.Date);
+                    var status = AttendanceMinutes.RecordedCheckInStatus(rule, scans.First);
+                    var detail = rule.UsePunchWindows
+                        ? $"Check-in window: {day.Date.Date.Add(rule.CheckInFrom):h:mm tt}–{day.Date.Date.Add(rule.CheckInUntil):h:mm tt} EAT. "
+                        : "";
+                    detail += $"On time through {CalendarService.Window(rule, day.Date).Start.AddMinutes(rule.GraceMinutes):h:mm tt} EAT (including grace). First recorded scan; payroll follows valid punches.";
+                    ScanStatuses[key] = (status, detail);
+                }
+                catch (InvalidOperationException ex) when (ex is MissingWorkRuleException || ex.Message.StartsWith("No effective assignment for employee ", StringComparison.Ordinal))
+                {
+                    ScanStatuses[key] = ("Rule not configured", "Configure an effective assignment and attendance rule to classify this scan.");
+                }
+            }
         }
         if (!db.Scoped)
             Unmapped = await db.ZkPunchs.Where(x => !db.Employees.Any(e => e.ZkPin == x.Pin)).Select(x => x.Pin).Distinct().ToListAsync();
