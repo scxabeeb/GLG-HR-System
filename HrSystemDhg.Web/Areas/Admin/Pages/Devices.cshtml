@@ -147,9 +147,9 @@
                 </div>
                 <div class="actions"><button name="operation" value="sync" class="secondary">Send employee profile</button><button name="operation" value="enroll">Start fingerprint enrollment</button></div>
                 <details class="card"><summary>Face enrollment (compatible terminals)</summary>
-                    <p>K40 Pro has no face camera. Use this only with a face-capable terminal. The employee must stand in front of that terminal; uploading a profile photo does not enroll a biometric face.</p>
+                    <p>Face enrollment is separate from fingerprint enrollment; the fingerprint slot is not used here. Select the face technology supported by the selected terminal. The employee must follow enrollment prompts at the reader. The normal attendance camera screen is not confirmation that enrollment started. Uploading a profile photo does not enroll a face.</p>
                     <label>Face technology<select name="faceType"><option value="9">Visible-light face</option><option value="2">Infrared face</option></select></label>
-                    <label><input type="checkbox" name="faceSupported" value="true" /> I confirm the selected terminal supports this face technology and remote enrollment.</label>
+                    <label><input type="checkbox" name="faceSupported" value="true" /> I confirm this is a face-capable terminal and want to request remote enrollment. Firmware support must be verified from the terminal response.</label>
                     <button name="operation" value="face" class="secondary">Start face enrollment</button>
                     <p>The terminal may reject unsupported commands. Check its response below. Existing face templates will not be overwritten.</p>
                 </details>

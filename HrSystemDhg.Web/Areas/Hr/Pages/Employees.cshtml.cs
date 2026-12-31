@@ -102,7 +102,7 @@ public class EmployeesModel(HrDbContext db) : PageModel
 
         if (operation == "face" && (!faceSupported || faceType is not (2 or 9)))
         {
-            TempData["TerminalNotice"] = "Face enrollment requires a face-capable terminal. K40 Pro supports fingerprint enrollment only. Confirm the selected terminal supports face enrollment.";
+            TempData["TerminalNotice"] = "Choose a supported face technology and confirm the face-enrollment request. The terminal firmware may reject remote enrollment; check its response and complete capture at the reader.";
             return RedirectToPage();
         }
 

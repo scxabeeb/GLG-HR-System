@@ -232,3 +232,12 @@
 @media(max-width:760px){.biometric-workspace{padding:15px}.biometric-workspace>.grid,.biometric-removal .grid{grid-template-columns:1fr}}
 #workspace-nav .nav-hubs svg{width:19px;height:19px;flex-shrink:0}
 #workspace-nav .nav-hubs a{display:flex;gap:9px;align-items:center}
+.employee-detail-grid>.employee-biometric-section{grid-column:1/-1}
+.employee-biometric-section .biometric-workspace{max-width:none;margin:12px 0}
+.employee-biometric-section .biometric-workspace>label{display:inline-flex;flex-direction:column;min-width:180px;margin:0 14px 14px 0}
+.employee-biometric-section .biometric-workspace>details{clear:both}
+.employee-biometric-section .enrollment-monitor header{display:flex;grid-template-columns:none;position:static;width:auto;min-height:0;gap:14px}
+.employee-biometric-section .enrollment-monitor header>div{flex:1 1 220px}
+.employee-biometric-section .enrollment-monitor header button{flex:0 0 auto}
+.employee-biometric-section .enrollment-monitor [data-enrollment-items]{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:12px}
+.employee-biometric-section .enrollment-request{padding:14px;border:1px solid var(--portal-line);border-radius:9px}
