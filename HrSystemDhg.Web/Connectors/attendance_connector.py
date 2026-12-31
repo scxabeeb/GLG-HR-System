@@ -5,6 +5,7 @@ import errno
 import hashlib
 import sqlite3
 import socket
+import ssl
 import concurrent.futures
 import glob
 import subprocess
@@ -21,6 +22,26 @@ import urllib.parse
 import urllib.request
 
 MAX_BODY = 256 * 1024
+
+def cloud_error(error):
+    # Only fixed messages: never expose URLs, bearer keys or proxy credentials.
+    if isinstance(error, urllib.error.HTTPError):
+        hints = {401: 'connector key or terminal pairing rejected; use the current device configuration',
+                 403: 'access denied', 301: 'unexpected redirect; check HTTPS server origin',
+                 302: 'unexpected redirect; check HTTPS server origin', 429: 'rate limited; retrying'}
+        return 'Cloud returned HTTP ' + str(error.code) + ('; ' + hints[error.code] if error.code in hints else '')
+    reason = error.reason if isinstance(error, urllib.error.URLError) else error
+    if isinstance(reason, ssl.SSLCertVerificationError):
+        return 'Cloud TLS certificate verification failed; check Windows date/time, trusted certificates and HTTPS inspection'
+    if isinstance(reason, ssl.SSLError):
+        return 'Cloud TLS handshake failed; check Python TLS support and network HTTPS inspection'
+    if isinstance(reason, socket.gaierror):
+        return 'Cloud DNS lookup failed; check office internet and DNS settings'
+    if isinstance(reason, (TimeoutError, socket.timeout)):
+        return 'Cloud connection timed out; check internet, proxy and outbound HTTPS access'
+    if isinstance(reason, ConnectionRefusedError):
+        return 'Cloud connection refused; check server origin, proxy and outbound HTTPS access'
+    return 'Cloud connection failed (' + type(reason).__name__ + '); check Python network/proxy settings'
 
 class CloudUnavailable(ConnectionError):
     def __init__(self, message, retryable=False):
@@ -163,7 +184,7 @@ class Connector:
                     state['last_terminal_utc'] = utc()
             return content, content_type
         except Exception as error:
-            message = 'Cloud returned HTTP ' + str(error.code) if isinstance(error, urllib.error.HTTPError) else 'Cloud connection failed (' + type(error).__name__ + ')'
+            message = cloud_error(error)
             if isinstance(error, urllib.error.HTTPError) and error.code == 400 and operation == 'cdata' and body:
                 fields = body.decode('utf-8', errors='replace').splitlines()[0].split('\t')
                 timestamp = fields[1] if len(fields) > 1 and re.fullmatch(r'\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}', fields[1]) else 'unrecognized timestamp format'
@@ -222,6 +243,8 @@ class Handler(http.server.BaseHTTPRequestHandler):
         terminal = next((t for t in connector.config['terminals'] if t['address'] == self.client_address[0] and t['serial'] == serial[0].upper()), None)
         if terminal is None:
             return self.reply(403)
+        with connector.lock:
+            connector.status[terminal['id']]['last_terminal_utc'] = utc()
         if self.headers.get('Transfer-Encoding') or len(self.headers.get_all('Content-Length', [])) > 1:
             return self.reply(400)
         try:

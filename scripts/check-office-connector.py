@@ -30,6 +30,8 @@ def run(root, database, sql):
     cloud('/heartbeat',401,{'X-Terminal-Address':'127.0.0.2'})
     heartbeat=json.loads(cloud('/heartbeat'))
     assert heartbeat['connected'] and heartbeat['terminalLastContactUtc'] is None
+    sql('UPDATE '+database+'.ZkDevices SET DirectCloudEnabled=1,DirectCloudPublicAddress=\'102.223.191.160\' WHERE Id='+str(device))
+    assert json.loads(cloud('/heartbeat'))['connected'] # Connector auth is independent of the direct-mode public-IP allowlist.
     cloud('/cdata?SN=WRONG',404)
     with tempfile.TemporaryDirectory(prefix='dhg-office-bridge-') as directory:
         conf=Path(directory)/'connector.json'
